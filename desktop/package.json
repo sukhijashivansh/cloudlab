@@ -30,6 +30,7 @@
     },
     "files": [
       "main.mjs",
+      "license.mjs",
       "preload.cjs",
       "start/**",
       "app/**",

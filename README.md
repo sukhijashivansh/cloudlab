@@ -32,6 +32,8 @@ npm run dist        # → desktop/release/CloudLab-1.0.0-arm64.dmg
 
 The first `dist` builds the engine image and bundles it (needs Docker). Builds are unsigned until a Developer ID is configured.
 
+**Licensing.** CloudLab is sold through Dodo Payments (₹499 one-time, license key for up to 3 Macs). The app activates and validates keys with Dodo's public license endpoints, so no API key ships in it; it re-checks on launch and works offline for up to 30 days. Product, API and checkout URLs live in `desktop/license.mjs` and the website's buy script (test mode for now). Admin API keys go in `.env.local`, which is git-ignored.
+
 ## Try it
 
 1. **VPC → Create VPC → VPC and more**: builds subnets, gateways and routes.

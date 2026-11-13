@@ -6,3 +6,5 @@ engine/target
 desktop/app
 desktop/release
 desktop/resources
+.env*
+website/downloads

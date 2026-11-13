@@ -5,5 +5,7 @@ contextBridge.exposeInMainWorld('cloudlab', {
   onState: (cb) => ipcRenderer.on('state', (_e, s) => cb(s)),
   consent: (allow) => ipcRenderer.send('consent', allow),
   retry: () => ipcRenderer.send('retry'),
+  activate: (key) => ipcRenderer.invoke('activate', key),
+  buy: () => ipcRenderer.send('buy'),
   open: (url) => ipcRenderer.send('open', url),
 });

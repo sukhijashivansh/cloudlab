@@ -210,6 +210,21 @@
     .swatch[aria-pressed="true"] { outline: 1px solid rgb(var(--c-ink)); outline-offset: 2px; }
     .tm { flex-basis: 100%; margin-top: .75rem; padding-top: 1.25rem; border-top: 1px solid rgb(var(--c-line)); font-size: .75rem; color: rgb(var(--c-faint)); text-align: center; }
 
+    /* pricing */
+    .price-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); border: 1px solid rgb(var(--c-line2)); background: rgb(var(--c-panel)); }
+    .pc-left { padding: 2.25rem; border-right: 1px solid rgb(var(--c-line)); display: flex; flex-direction: column; }
+    .pc-name { font-family: 'Geist Mono', monospace; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: rgb(var(--c-accent)); }
+    .pc-price { font-size: 3.5rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; margin: 1rem 0 .5rem; }
+    .pc-price span { font-size: 1rem; font-weight: 500; color: rgb(var(--c-muted)); margin-left: .6rem; letter-spacing: 0; }
+    .pc-note { color: rgb(var(--c-muted)); font-size: .925rem; margin-bottom: 1.75rem; }
+    .pc-buy { width: 100%; }
+    .pc-fine { color: rgb(var(--c-faint)); font-size: .8rem; margin-top: 1rem; }
+    .pc-list { list-style: none; margin: 0; padding: 2.25rem; display: grid; gap: 1rem; align-content: center; }
+    .pc-list li { display: flex; gap: .75rem; color: rgb(var(--c-ink)); }
+    .dl { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap; border: 1px solid rgb(var(--c-line2)); background: rgb(var(--c-panel)); padding: 1.5rem 1.75rem; }
+    .dl-t { font-weight: 600; font-size: 1.05rem; }
+    .dl-s { color: rgb(var(--c-faint)); font-size: .8rem; margin-top: .25rem; }
+
     .reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease-out, transform .55s ease-out; }
     .reveal.in { opacity: 1; transform: none; }
 
@@ -224,6 +239,8 @@
       .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .faq-grid { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
       .faq-grid .left { position: static; }
+      .price-card { grid-template-columns: minmax(0, 1fr); }
+      .pc-left { border-right: 0; border-bottom: 1px solid rgb(var(--c-line)); }
       .map { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 640px) {
@@ -262,12 +279,13 @@
       </button>
       <div class="links">
         <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
         <a href="#start">Get started</a>
         <a href="#faq">FAQ</a>
       </div>
       <div class="navr">
-        <a class="txt" href="https://github.com/Decodx09/cloudlab">GitHub</a>
-        <a class="btn btn-p btn-sm" href="#start">Get started</a>
+        <a class="txt" href="#start">Download</a>
+        <a class="btn btn-p btn-sm" data-buy href="#pricing">Buy · ₹499</a>
         <button class="menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg>
         </button>
@@ -275,9 +293,10 @@
     </div>
     <div class="mobile-menu" id="mobile-menu" hidden>
       <a class="item" href="#features">Features</a>
+      <a class="item" href="#pricing">Pricing</a>
       <a class="item" href="#start">Get started</a>
       <a class="item" href="#faq">FAQ</a>
-      <div class="two"><a class="o" href="https://github.com/Decodx09/cloudlab">GitHub</a><a class="f" href="#start">Get started</a></div>
+      <div class="two"><a class="o" href="#start">Download</a><a class="f" data-buy href="#pricing">Buy · ₹499</a></div>
     </div>
   </nav>
 
@@ -288,10 +307,10 @@
         <h1><span class="l1">Your own cloud.</span><span class="l2">Nothing billed.</span></h1>
         <p class="sub">Practice AWS networking and compute on your laptop: VPCs, EC2 instances and load balancers, with real APIs.</p>
         <div class="ctas">
-          <a class="btn btn-p" href="#start">Get started</a>
+          <a class="btn btn-p" data-buy href="#pricing">Buy CloudLab · ₹499</a>
           <a class="btn btn-s" href="#features">See what's inside</a>
         </div>
-        <p class="req mono">Docker + Node 20 · free · no AWS account</p>
+        <p class="req mono">One-time ₹499 · macOS · no AWS account, no cloud bill</p>
 
         <div class="frame reveal" role="region" aria-label="Preview of the CloudLab console">
           <div class="chrome">
@@ -356,24 +375,52 @@
       </div>
     </section>
 
+    <section class="s" id="pricing">
+      <div class="w">
+        <div class="head">
+          <div><div class="eyebrow">02 / Pricing</div><h2 class="h2">One price. Yours to keep.</h2></div>
+          <p>Pay once, use it as long as you like. No subscription, no usage bill.</p>
+        </div>
+        <div class="price-card reveal">
+          <div class="pc-left">
+            <div class="pc-name">CloudLab for Mac</div>
+            <div class="pc-price">₹499<span>one-time</span></div>
+            <p class="pc-note">GST included · UPI, cards and Apple Pay</p>
+            <a class="btn btn-p pc-buy" data-buy href="#pricing">Buy now</a>
+            <p class="pc-fine">Secure checkout by Dodo Payments. Your license key appears right after payment and is emailed to you.</p>
+          </div>
+          <ul class="pc-list">
+            <li><span class="mono accent">✓</span>VPCs, subnets, routes, NAT, peering and endpoints</li>
+            <li><span class="mono accent">✓</span>Real EC2 instances with a browser terminal</li>
+            <li><span class="mono accent">✓</span>ALB and NLB with real traffic and health checks</li>
+            <li><span class="mono accent">✓</span>Security groups, NACLs and Network Firewall</li>
+            <li><span class="mono accent">✓</span>Works with the aws CLI and Terraform</li>
+            <li><span class="mono accent">✓</span>Lifetime license for up to 3 Macs, all 1.x updates</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <section class="s" id="start">
       <div class="w">
         <div class="head">
-          <div><div class="eyebrow">02 / Get started</div><h2 class="h2">Three commands.</h2></div>
-          <p>Needs Docker Desktop and Node.js 20 or newer, on macOS or Linux.</p>
+          <div><div class="eyebrow">03 / Get started</div><h2 class="h2">Buy, download, activate.</h2></div>
+          <p>Needs a Mac with Apple silicon and Docker Desktop or OrbStack (free for personal use).</p>
         </div>
         <div class="steps">
-          <div class="step"><div class="num">01</div><h3>Clone</h3><p>Get the repo.</p></div>
-          <div class="step"><div class="num">02</div><h3>Start the engine</h3><p>One container serves the AWS-compatible APIs.</p></div>
-          <div class="step"><div class="num">03</div><h3>Open the console</h3><p>localhost:4600, and start building.</p></div>
+          <div class="step"><div class="num">01</div><h3>Buy</h3><p>Pay ₹499 once. Your license key shows up instantly.</p></div>
+          <div class="step"><div class="num">02</div><h3>Download</h3><p>Install CloudLab like any Mac app.</p></div>
+          <div class="step"><div class="num">03</div><h3>Activate</h3><p>Open it, paste your key, and your cloud is up in seconds.</p></div>
         </div>
-        <div class="term reveal">
-          <div class="tb"><span>~</span><button class="copy" type="button" data-copy="git clone https://github.com/Decodx09/cloudlab.git && cd cloudlab && docker compose up -d && npm install && npm start">copy</button></div>
-<pre><span class="p">$ </span>git clone https://github.com/Decodx09/cloudlab.git && cd cloudlab
-<span class="p">$ </span>docker compose up -d
-<span class="p">$ </span>npm install && npm start
-<span class="c">CloudLab console → http://localhost:4600</span>
-<span class="p">$ </span><span class="cursor"></span></pre>
+        <div class="dl reveal">
+          <div>
+            <div class="dl-t">CloudLab 1.0.1 for Mac</div>
+            <div class="dl-s mono">Apple silicon · macOS 12 or later · 372 MB</div>
+          </div>
+          <div class="ctas" style="justify-content:flex-end">
+            <a class="btn btn-s" id="download" href="downloads/CloudLab-1.0.1-arm64.dmg" download>Download for Mac</a>
+            <a class="btn btn-p" data-buy href="#pricing">Buy · ₹499</a>
+          </div>
         </div>
       </div>
     </section>
@@ -381,10 +428,13 @@
     <section class="s" id="faq">
       <div class="w faq-grid">
         <div class="left">
-          <div class="eyebrow">03 / FAQ</div>
+          <div class="eyebrow">04 / FAQ</div>
           <h2 class="h2">Straight answers.</h2>
         </div>
         <div class="faq-list">
+          <details><summary>What do I get for ₹499?<span class="faq-plus">+</span></summary><p>A lifetime license for CloudLab 1.x, every 1.x update, on up to 3 of your Macs. You pay once. There's no subscription and no usage bill.</p></details>
+          <details><summary>What does my Mac need?<span class="faq-plus">+</span></summary><p>A Mac with Apple silicon and Docker Desktop or OrbStack installed (both free for personal use). CloudLab asks once for permission to use it, then handles everything else.</p></details>
+          <details><summary>Can I move my license to a new Mac?<span class="faq-plus">+</span></summary><p>Yes. In CloudLab, open <b>CloudLab → License…</b> and choose <b>Deactivate This Mac</b>, then activate on the new one.</p></details>
           <details><summary>Does anything reach AWS or cost money?<span class="faq-plus">+</span></summary><p>No. There's no AWS account involved. The APIs, instances and load balancers all run on your machine.</p></details>
           <details><summary>What can instances run?<span class="faq-plus">+</span></summary><p>Ubuntu, Debian, Amazon Linux, Alpine and more, on x86_64 or arm64. Install packages, run services with systemctl and serve real traffic.</p></details>
           <details><summary>How big can instances be?<span class="faq-plus">+</span></summary><p>Up to t3.small (2 vCPU, 2 GiB), five per launch. It keeps the lab fast on a laptop.</p></details>
@@ -396,10 +446,10 @@
 
     <section class="final">
       <div class="w">
-        <h2>Running in <span class="accent">one minute.</span></h2>
+        <h2>Your own cloud for <span class="accent">₹499.</span></h2>
         <div class="ctas">
-          <a class="btn btn-p" href="#start">Get started</a>
-          <a class="btn btn-s" href="https://github.com/Decodx09/cloudlab">View on GitHub</a>
+          <a class="btn btn-p" data-buy href="#pricing">Buy CloudLab</a>
+          <a class="btn btn-s" href="#start">Download for Mac</a>
         </div>
       </div>
     </section>
@@ -412,7 +462,7 @@
         <b style="font-size:1rem">CloudLab</b>
       </button>
       <nav aria-label="Footer">
-        <a href="#features">Features</a><a href="#start">Get started</a><a href="#faq">FAQ</a><a href="https://github.com/Decodx09/cloudlab">GitHub</a>
+        <a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#start">Get started</a><a href="#faq">FAQ</a>
       </nav>
       <div class="fr">
         <span class="swatches" role="group" aria-label="Colour scheme">
@@ -478,6 +528,11 @@
       };
       for (var i = 0; i < 6; i++) hit();
       if (!reduce) setInterval(hit, 1400);
+
+      // Buy buttons go to Dodo Payments checkout and come back to the thank-you page with the key.
+      var CHECKOUT = 'https://test.checkout.dodopayments.com/buy/pdt_0Nrq1qYfnyNr15Ia5Ojwz';
+      var buyUrl = CHECKOUT + '?quantity=1&redirect_url=' + encodeURIComponent(new URL('thanks.html', location.href).href);
+      document.querySelectorAll('[data-buy]').forEach(function (a) { a.href = buyUrl; });
 
       // Copy
       document.querySelectorAll('[data-copy]').forEach(function (b) {

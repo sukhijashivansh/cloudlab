@@ -1,6 +1,6 @@
 // CloudLab desktop app: finds a container runtime, asks once for permission to use it, starts
 // the CloudLab engine and the console server, then shows the console in a window.
-import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
 import Docker from 'dockerode';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -8,6 +8,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { CHECKOUT_URL, License } from './license.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // The engine ships with the app and is tagged with its version, so an app update brings its engine along.
@@ -28,6 +29,7 @@ let docker;
 let runtime;
 let consoleUrl;
 let engineEndpoint;
+let license;
 
 /* ---------------- settings ---------------- */
 
@@ -37,7 +39,11 @@ const writeSettings = (s) => { fs.mkdirSync(path.dirname(settingsFile()), { recu
 
 /* ---------------- helpers ---------------- */
 
-const send = (state) => win && !win.isDestroyed() && win.webContents.send('state', state);
+const t0 = Date.now();
+const send = (state) => {
+  console.log(`[boot +${((Date.now() - t0) / 1000).toFixed(1)}s] ${state.step}${state.detail ? `: ${state.detail}` : ''}`);
+  if (win && !win.isDestroyed()) win.webContents.send('state', state);
+};
 
 function portFree(port) {
   return new Promise((resolve) => {
@@ -149,6 +155,10 @@ async function startConsole() {
 
 async function boot() {
   try {
+    send({ step: 'runtime', detail: 'Checking your license…' });
+    const lic = await license.check();
+    if (!lic.ok) return send({ step: 'activate', reason: lic.reason });
+
     send({ step: 'runtime', detail: 'Looking for a container runtime…' });
     const found = await findRuntime();
     if (!found) return send({ step: 'missing' });
@@ -190,9 +200,41 @@ async function stopCloud() {
   await Promise.all(lists.flat().map((c) => docker.getContainer(c.Id).stop({ t: 5 }).catch(() => {})));
 }
 
+async function showLicense() {
+  const lic = license.read();
+  if (!lic) return;
+  const masked = lic.key.length > 8 ? `${lic.key.slice(0, 4)}…${lic.key.slice(-4)}` : lic.key;
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'info',
+    message: 'CloudLab is activated',
+    detail: `Licensed to ${lic.name || lic.email || 'you'}${lic.email ? ` (${lic.email})` : ''}\nKey ${masked}\nActivated ${new Date(lic.activatedAt).toLocaleDateString()}\n\nOne key works on up to 3 Macs. Deactivate this Mac to move the license to another one.`,
+    buttons: ['OK', 'Deactivate This Mac'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+  if (response === 1) {
+    await license.deactivate();
+    win.loadFile(path.join(HERE, 'start', 'index.html'));
+  }
+}
+
 function buildMenu() {
   const template = [
-    { role: 'appMenu' },
+    {
+      label: app.name,
+      submenu: [
+        { role: 'about' },
+        { label: 'License…', enabled: !!license?.read(), click: showLicense },
+        { type: 'separator' },
+        { role: 'services' },
+        { type: 'separator' },
+        { role: 'hide' },
+        { role: 'hideOthers' },
+        { role: 'unhide' },
+        { type: 'separator' },
+        { role: 'quit' },
+      ],
+    },
     { role: 'editMenu' },
     {
       label: 'Cloud',
@@ -235,10 +277,17 @@ function createWindow() {
 }
 
 ipcMain.on('retry', () => boot());
+ipcMain.handle('activate', async (_e, key) => {
+  const r = await license.activate(key);
+  if (r.ok) buildMenu();
+  return r;
+});
+ipcMain.on('buy', () => shell.openExternal(CHECKOUT_URL));
 ipcMain.on('open', (_e, url) => /^https:\/\//.test(url) && shell.openExternal(url));
 
 app.setName('CloudLab');
 app.whenReady().then(() => {
+  license = new License(app.getPath('userData'));
   buildMenu();
   createWindow();
   app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && createWindow());

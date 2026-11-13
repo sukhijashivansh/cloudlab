@@ -46,6 +46,10 @@
     button.p:hover { filter: brightness(1.08); }
     .err { color: rgb(var(--bad)); font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12.5px; word-break: break-word; }
     [hidden] { display: none !important; }
+    input.key { width: 100%; height: 42px; padding: 0 12px; margin: 4px 0 14px; background: rgb(var(--base)); color: rgb(var(--ink)); border: 1px solid rgb(var(--line2)); font: 13.5px ui-monospace, 'SF Mono', Menlo, monospace; user-select: text; }
+    input.key:focus { outline: none; border-color: rgb(var(--accent)); }
+    .card .fine { color: rgb(var(--faint)); font-size: 12.5px; margin: 16px 0 0; }
+    button:disabled { opacity: .5; cursor: default; }
   </style>
 </head>
 <body>
@@ -61,6 +65,15 @@
         <div id="s-engine"><i></i>Cloud engine</div>
         <div id="s-console"><i></i>Console</div>
       </div>
+    </div>
+
+    <div class="card" id="activate" hidden>
+      <h2>Activate CloudLab</h2>
+      <p id="act-reason">Paste the license key from your purchase email.</p>
+      <input class="key" id="key" placeholder="License key" spellcheck="false" autocomplete="off">
+      <div class="row"><button class="p" id="act-btn">Activate</button><button id="buy">Buy CloudLab · ₹499</button></div>
+      <p class="err" id="act-err" hidden style="margin-top:12px"></p>
+      <p class="fine">One-time purchase, yours forever. One key works on up to 3 Macs.</p>
     </div>
 
     <div class="card" id="consent" hidden>
@@ -94,12 +107,20 @@
   <script>
     var order = ['runtime', 'engine', 'console'];
     var $ = function (id) { return document.getElementById(id); };
-    function show(id) { ['progress', 'consent', 'missing', 'error'].forEach(function (x) { $(x).hidden = x !== id; }); $('logo').classList.toggle('spin', id === 'progress'); }
+    function show(id) { ['progress', 'activate', 'consent', 'missing', 'error'].forEach(function (x) { $(x).hidden = x !== id; }); $('logo').classList.toggle('spin', id === 'progress'); }
     function mark(step) {
       var at = order.indexOf(step);
       order.forEach(function (s, i) { $('s-' + s).className = i < at ? 'done' : i === at ? 'now' : ''; });
     }
     window.cloudlab.onState(function (s) {
+      if (s.step === 'activate') {
+        $('act-reason').textContent = {
+          invalid: 'This license is no longer valid (it may have been refunded). Enter a new key.',
+          offline: 'CloudLab checks your license once a month. Connect to the internet, then reopen CloudLab or activate again.',
+        }[s.reason] || 'Paste the license key from your purchase email.';
+        show('activate');
+        return $('key').focus();
+      }
       if (s.step === 'consent') { $('rt').textContent = s.runtime; return show('consent'); }
       if (s.step === 'missing') return show('missing');
       if (s.step === 'error') { $('errmsg').textContent = s.detail; return show('error'); }
@@ -107,6 +128,18 @@
       mark(s.step);
       $('status').textContent = s.detail || '';
     });
+    function activate() {
+      var btn = $('act-btn');
+      btn.disabled = true; btn.textContent = 'Activating…'; $('act-err').hidden = true;
+      window.cloudlab.activate($('key').value).then(function (r) {
+        btn.disabled = false; btn.textContent = 'Activate';
+        if (r.ok) { show('progress'); return window.cloudlab.retry(); }
+        $('act-err').textContent = r.error; $('act-err').hidden = false;
+      });
+    }
+    $('act-btn').onclick = activate;
+    $('key').addEventListener('keydown', function (e) { if (e.key === 'Enter') activate(); });
+    $('buy').onclick = function () { window.cloudlab.buy(); };
     $('allow').onclick = function () { show('progress'); window.cloudlab.consent(true); };
     $('deny').onclick = function () { window.cloudlab.consent(false); };
     $('retry1').onclick = $('retry2').onclick = function () { show('progress'); window.cloudlab.retry(); };
