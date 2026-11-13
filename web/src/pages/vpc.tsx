@@ -78,7 +78,7 @@ export function Vpcs() {
             const ok = await ui.confirm(`Delete VPC ${v.VpcId}`, <>
               <p>The following resources are deleted together with the VPC:</p>
               <ul>{plan.summary.map((x) => <li key={x}>{x}</li>)}</ul>
-              <p className="muted">Elastic IPs used by NAT gateways stay allocated; release them from Elastic IPs.</p>
+              <p className="muted">Elastic IPs used by NAT gateways stay allocated, release them from Elastic IPs.</p>
             </>, 'Delete');
             if (!ok) return;
             await deleteVpcCascade(v.VpcId, plan);
@@ -672,7 +672,7 @@ export function NatGateways() {
       }}
       actions={[
         renameAction(ui, (n: any) => n.NatGatewayId),
-        deleteAction(ui, 'Delete NAT gateway', (n: any) => n.NatGatewayId, (n) => ec2('DeleteNatGateway', { NatGatewayId: n.NatGatewayId }), <p className="muted">The Elastic IP stays allocated; release it from Elastic IPs.</p>),
+        deleteAction(ui, 'Delete NAT gateway', (n: any) => n.NatGatewayId, (n) => ec2('DeleteNatGateway', { NatGatewayId: n.NatGatewayId }), <p className="muted">The Elastic IP stays allocated, release it from Elastic IPs.</p>),
       ]}
       detail={(n) => <Tabs tabs={[
         ['Details', <KV key="d" cols={4} items={[['NAT gateway ID', <Copy text={n.NatGatewayId} />], ['State', <Status s={n.State} />], ['Connectivity', n.ConnectivityType], ['VPC', vpcLink(n.VpcId)], ['Subnet', subnetLink(n.SubnetId)], ['Created', new Date(n.CreateTime).toLocaleString()], ['Failure', n.FailureMessage]]} />],

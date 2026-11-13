@@ -307,7 +307,7 @@ export function NetworkInterfaces() {
             { k: 'desc', label: 'Description' },
             { k: 'subnet', label: 'Subnet', type: 'select', options: subnetOptions(), required: true },
             { k: 'ip', label: 'Private IPv4 address', help: 'Leave empty to auto-assign' },
-            { k: 'sgs', label: 'Security group IDs', help: 'Comma separated; empty uses the VPC default group' },
+            { k: 'sgs', label: 'Security group IDs', help: 'Comma separated, empty uses the VPC default group' },
           ],
           run: (v) => ec2('CreateNetworkInterface', {
             SubnetId: v.subnet, Description: v.desc || undefined, PrivateIpAddress: v.ip || undefined,

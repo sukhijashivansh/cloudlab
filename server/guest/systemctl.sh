@@ -41,9 +41,9 @@ status() {
   if running "$u"; then dot="\033[0;32m●\033[0m"; state="active (running)"; rc=0
   else dot="●"; state="inactive (dead)"; rc=3; fi
   printf "%b %s.service - %s\n" "$dot" "$u" "$u"
-  printf "     Loaded: loaded (/etc/init.d/%s; enabled)\n" "$u"
+  printf "     Loaded: loaded (/etc/init.d/%s, enabled)\n" "$u"
   printf "     Active: %s\n" "$state"
-  printf "       Note: CloudLab instance (no systemd); managed through /etc/init.d/%s\n" "$u"
+  printf "       Note: CloudLab instance (no systemd), managed through /etc/init.d/%s\n" "$u"
   return $rc
 }
 
