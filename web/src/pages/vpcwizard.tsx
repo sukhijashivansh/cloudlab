@@ -121,13 +121,28 @@ export function CreateVpcWizard() {
         </div>
         <div className="summary">
           <Container title="Preview">
-            <p><b>VPC</b><br /><span className="muted">{f.mode === 'more' ? n('vpc') : f.name} · {f.cidr}</span></p>
+            <div className="pv-sec">
+              <div className="pv-h">VPC</div>
+              <div className="pv-row"><span>{f.mode === 'more' ? n('vpc') : f.name}</span><code>{f.cidr}</code></div>
+            </div>
             {f.mode === 'more' && (
               <>
-                <p><b>Subnets ({plan.pub.length + plan.priv.length})</b></p>
-                {[...plan.pub, ...plan.priv].map((s) => <div key={s.name} className="muted" style={{ fontSize: 12.5 }}>{s.name}<br />&nbsp;&nbsp;{s.cidr}</div>)}
-                <p><b>Route tables</b><br /><span className="muted">{[plan.pub.length ? n('rtb-public') : '', ...plan.priv.map((_, i) => n(`rtb-private${i + 1}`))].filter(Boolean).join(', ') || '-'}</span></p>
-                <p><b>Network connections</b><br /><span className="muted">{[plan.pub.length ? n('igw') : '', natCount ? `${natCount} NAT gateway(s)` : '', f.s3 && plan.priv.length ? n('vpce-s3') : ''].filter(Boolean).join(', ') || '-'}</span></p>
+                <div className="pv-sec">
+                  <div className="pv-h">Subnets ({plan.pub.length + plan.priv.length})</div>
+                  {[...plan.pub, ...plan.priv].map((s) => (
+                    <div key={s.name} className="pv-row"><span title={s.name}>{s.name.replace(`${f.name}-subnet-`, '')}</span><code>{s.cidr}</code></div>
+                  ))}
+                  {!plan.pub.length && !plan.priv.length && <div className="pv-row muted">None</div>}
+                </div>
+                <div className="pv-sec">
+                  <div className="pv-h">Route tables</div>
+                  {[plan.pub.length ? n('rtb-public') : '', ...plan.priv.map((s, i) => n(`rtb-private${i + 1}-${s.az}`))].filter(Boolean).map((r) => <div key={r} className="pv-row"><span>{r}</span></div>)}
+                </div>
+                <div className="pv-sec">
+                  <div className="pv-h">Network connections</div>
+                  {[plan.pub.length ? `${n('igw')}` : '', natCount ? `${natCount} NAT gateway${natCount > 1 ? 's' : ''}` : '', f.s3 && plan.priv.length ? n('vpce-s3') : ''].filter(Boolean).map((r) => <div key={r} className="pv-row"><span>{r}</span></div>)}
+                  {!plan.pub.length && !(f.s3 && plan.priv.length) && <div className="pv-row muted">None</div>}
+                </div>
               </>
             )}
             {log.length > 0 && <Alert type="info">{log.map((l, i) => <div key={i}>{l}</div>)}</Alert>}

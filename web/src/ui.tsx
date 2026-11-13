@@ -421,8 +421,8 @@ export const Copy = ({ text }: { text?: string }) =>
 export function KV({ items, cols = 3 }: { items: [string, React.ReactNode][]; cols?: number }) {
   return (
     <div className="kv" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-      {items.map(([k, v]) => (
-        <div key={k}>
+      {items.map(([k, v], i) => (
+        <div key={k} className={i % cols === 0 ? 'col-start' : ''}>
           <div className="k">{k}</div>
           <div className="v">{v === '' || v == null ? '-' : v}</div>
         </div>
@@ -461,7 +461,7 @@ export function Container({ title, actions, children, desc, footer, footerAlign 
   );
 }
 
-export function SimpleTable<T>({ rows, cols, empty = 'No resources' }: { rows: T[]; cols: [string, (r: T, i: number) => React.ReactNode][]; empty?: string }) {
+export function SimpleTable<T>({ rows, cols, empty = 'Nothing here yet' }: { rows: T[]; cols: [string, (r: T, i: number) => React.ReactNode][]; empty?: string }) {
   return (
     <div className="simple"><table className="tbl">
       <thead>

@@ -82,7 +82,7 @@ function ThemeMenu() {
       {open && (
         <div className="menu" style={{ minWidth: 180 }}>
           {(['light', 'dark', 'system'] as Theme[]).map((x) => (
-            <button key={x} className={t === x ? 'checked' : ''} onClick={() => (setT(x), setOpen(false))}>
+            <button key={x} className={t === x ? 'checked' : ''} onClick={() => { setT(x); setOpen(false); (document.activeElement as HTMLElement)?.blur(); }}>
               <Icon name={x === 'light' ? 'sun' : x === 'dark' ? 'moon' : 'monitor'} /> {x[0].toUpperCase() + x.slice(1)}{x === 'system' ? ' default' : ''}
             </button>
           ))}

@@ -5,7 +5,6 @@ import { ago, deleteAction } from '../common';
 import { instanceOptions, sgOptions, subnetOptions, vpcOptions } from '../options';
 import { Container, Copy, Field, KV, Modal, MultiSelect, ResourcePage, RLink, SimpleTable, Status, Tabs, useUI, Alert, Select } from '../ui';
 
-const shortArn = (arn?: string) => arn?.split('/').slice(1, 2).join('') || arn;
 const tgName = (arn?: string) => arn?.split(':targetgroup/')[1]?.split('/')[0] || arn;
 
 export function describeAction(a: any) {
@@ -163,7 +162,7 @@ function Listeners({ lb }: { lb: any }) {
       <SimpleTable rows={ls || []} cols={[
         ['Protocol:Port', (l: any) => <b>{l.Protocol}:{l.Port}</b>],
         ['Default action', (l: any) => describeAction(l.DefaultActions?.[0])],
-        ['ARN', (l: any) => <Copy text={shortArn(l.ListenerArn.split(':listener/')[1])} />],
+        ['Listener ID', (l: any) => <Copy text={l.ListenerArn.split('/').pop()} />],
         ['', (l: any) => (
           <div className="row">
             <button className="btn sm" onClick={() => editDefault(l)}>Edit</button>

@@ -54,7 +54,7 @@ function HealthPanel({ service }: { service: string }) {
   }, [check]);
   return (
     <Container title="Service health" actions={<button className="btn icon" title="Refresh" aria-label="Refresh" onClick={check}><Icon name="refresh" /></button>}>
-      <div className="kv" style={{ gridTemplateColumns: '1fr' }}>
+      <div className="kv one">
         <div><div className="k">Region</div><div className="v">Local lab (us-east-1)</div></div>
         <div><div className="k">Status</div><div className="v">
           {ok === null ? <span className="status pend"><Icon name="spinner" />Checking</span>
@@ -115,7 +115,7 @@ export function Ec2Dashboard() {
         <div className="dash-col">
           <ZonesPanel />
           <Container title="Account attributes">
-            <div className="kv" style={{ gridTemplateColumns: '1fr' }}>
+            <div className="kv one">
               <div><div className="k">Default VPC</div><div className="v"><Link to="/vpc/vpcs?q=vpc-default">vpc-default-us-east-1</Link></div></div>
               <div><div className="k">API endpoint</div><div className="v">http://localhost:4566</div></div>
               <div><div className="k">Instance limit</div><div className="v">t3.small, 5 per launch</div></div>

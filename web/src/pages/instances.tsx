@@ -141,10 +141,10 @@ function InstanceSecurity({ i }: { i: any }) {
   return (
     <>
       <KV items={[['Security groups', (i.SecurityGroups || []).map((g: any) => <div key={g.GroupId}><RLink to={`/ec2/security-groups?q=${g.GroupId}`}>{g.GroupId}</RLink> ({g.GroupName})</div>)]]} />
-      <h3 style={{ margin: '16px 0 6px' }}>Inbound rules</h3>
-      <SimpleTable rows={sgs.flatMap((g) => flat(g.IpPermissions || []).map((x) => ({ ...x, sg: g.GroupName })))} cols={cols} />
-      <h3 style={{ margin: '16px 0 6px' }}>Outbound rules</h3>
-      <SimpleTable rows={sgs.flatMap((g) => flat(g.IpPermissionsEgress || []).map((x) => ({ ...x, sg: g.GroupName })))} cols={cols} />
+      <h3 className="sub-h">Inbound rules</h3>
+      <SimpleTable rows={sgs.flatMap((g) => flat(g.IpPermissions || []).map((x) => ({ ...x, sg: g.GroupName })))} cols={cols} empty="No inbound rules: all inbound traffic is denied" />
+      <h3 className="sub-h">Outbound rules</h3>
+      <SimpleTable rows={sgs.flatMap((g) => flat(g.IpPermissionsEgress || []).map((x) => ({ ...x, sg: g.GroupName })))} cols={cols} empty="No outbound rules: all outbound traffic is denied" />
     </>
   );
 }
