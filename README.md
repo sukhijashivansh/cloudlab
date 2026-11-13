@@ -1,34 +1,59 @@
 # CloudLab
 
-A local, AWS-console-style practice environment for **VPC** and **EC2**, backed by
-[Floci](http://localhost:4566) (AWS API emulator) and Docker.
+A local AWS console for practicing VPC and EC2: real instances, real load balancers, nothing in the cloud.
 
+## Requirements
+
+- Docker Desktop
+- Node.js 20+
+- [Floci](https://hub.docker.com/r/floci/floci) on `localhost:4566` (the local AWS API engine)
+
+## Get started
+
+**1. Start Floci**
+
+```yaml
+# compose.yaml
+services:
+  floci:
+    image: floci/floci:2.4.0
+    ports: ["127.0.0.1:4566:4566"]
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
 ```
-npm start            # build UI + serve on http://localhost:4600
-npm run dev          # hot reload: UI on :4601, API on :4600
+
+```sh
+docker compose up -d
 ```
 
-Requires Floci on `localhost:4566` (override with `FLOCI_ENDPOINT`) and the Docker socket.
+**2. Run CloudLab**
 
-## What's real
+```sh
+git clone https://github.com/Decodx09/cloudlab.git
+cd cloudlab
+npm install
+npm start
+```
 
-| Piece | How |
-|---|---|
-| Every resource | Created through the real AWS APIs on Floci, so the console, `aws` CLI and Terraform all see the same state (`. ~/floci/env.sh`). |
-| EC2 instances | Real containers per instance (vCPU and memory set by instance type), attached to a Docker network per VPC with their private IP. User data runs on first boot. |
-| Instance Connect | Browser terminal (xterm.js over WebSocket into the container). |
-| Monitoring | Live CPU, memory and network from the container. |
-| ALB / NLB | `server/lbplane.mjs` runs one HAProxy container per load balancer inside the VPC network. Listeners are published on `localhost:81xx`. Path, host, method and source-IP rules, plus fixed responses, redirects and real health checks. Target health in the console comes from those checks. |
-| Lab limits | `RunInstances` and `ModifyInstanceAttribute` are rejected above t3.small (2 vCPU, 2 GiB), and at most 5 instances per launch. See `ALLOWED_TYPES` in `server/index.mjs`. |
+Open **http://localhost:4600**.
 
-## Control plane only (for now)
+## Try it
 
-Security group rules, network ACLs, route tables, NAT and IGW routing, and Network Firewall
-are validated and stored with AWS semantics, but they aren't enforced on container traffic.
+1. **VPC → Create VPC → VPC and more**: builds subnets, gateways and routes.
+2. **EC2 → Launch instance**: Ubuntu, `t3.micro`. Open it and click **Connect** for a terminal.
+3. Install a web server: `apt-get update && apt-get install -y nginx && service nginx start`
+4. **EC2 → Create load balancer**: register the instance, then open the local endpoint shown (e.g. `http://localhost:8101`).
 
-## Floci workaround
+## Use the AWS CLI too
 
-Floci's metadata proxy binds `169.254.169.254:80` inside each instance, which blocks any web
-server on `0.0.0.0:80`. `server/agent.mjs` swaps it for an equivalent iptables DNAT rule
-(from a helper container in the instance's network namespace) once the instance boots.
-Metadata keeps working and nginx can listen on port 80 as usual.
+Same state as the console:
+
+```sh
+export AWS_ENDPOINT_URL=http://localhost:4566 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1
+aws ec2 describe-instances
+```
+
+## Good to know
+
+- Instances are capped at **t3.small** (2 vCPU, 2 GiB), max 5 per launch.
+- Security groups, NACLs, routing and Network Firewall rules are stored and validated but **not enforced** on traffic.
+- `npm run dev` runs with hot reload (UI on `:4601`).
