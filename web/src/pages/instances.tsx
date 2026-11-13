@@ -27,7 +27,14 @@ export function Instances() {
       title="Instances"
       multi
       poll={4000}
-      load={async () => (await instancesFlat()).sort((a: any, b: any) => +new Date(b.LaunchTime) - +new Date(a.LaunchTime))}
+      load={async () => {
+        const [insts, vpcs, subnets] = await Promise.all([instancesFlat(), ec2('DescribeVpcs'), ec2('DescribeSubnets')]);
+        const vName = Object.fromEntries((vpcs.Vpcs || []).map((v: any) => [v.VpcId, nameOf(v)]));
+        const sName = Object.fromEntries((subnets.Subnets || []).map((s: any) => [s.SubnetId, nameOf(s)]));
+        return insts
+          .map((i: any) => ({ ...i, _vpcName: vName[i.VpcId] || '', _subnetName: sName[i.SubnetId] || '' }))
+          .sort((a: any, b: any) => +new Date(b.LaunchTime) - +new Date(a.LaunchTime));
+      }}
       rowKey={(i) => i.InstanceId}
       facet={{ label: 'Instance state', of: (i) => i.State?.Name, values: ['running', 'pending', 'stopping', 'stopped', 'shutting-down', 'terminated'] }}
       cols={[
@@ -35,6 +42,8 @@ export function Instances() {
         { h: 'Instance ID', r: (i) => <Copy text={i.InstanceId} /> },
         { h: 'Instance state', r: (i) => <Status s={i.State?.Name} /> },
         { h: 'Instance type', r: (i) => i.InstanceType },
+        { h: 'VPC', s: (i) => i._vpcName || i.VpcId || '', r: (i) => (i.VpcId ? <RLink to={`/vpc/vpcs?q=${i.VpcId}`}><span title={i.VpcId}>{i._vpcName || i.VpcId}</span></RLink> : '-') },
+        { h: 'Subnet', s: (i) => i._subnetName || i.SubnetId || '', r: (i) => (i.SubnetId ? <RLink to={`/vpc/subnets?q=${i.SubnetId}`}><span title={i.SubnetId}>{i._subnetName || i.SubnetId}</span></RLink> : '-') },
         { h: 'Availability Zone', r: (i) => i.Placement?.AvailabilityZone },
         { h: 'Public IPv4', r: (i) => i.PublicIpAddress || '-' },
         { h: 'Private IPv4', r: (i) => i.PrivateIpAddress || '-' },

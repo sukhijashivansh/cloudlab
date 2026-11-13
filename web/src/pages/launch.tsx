@@ -200,12 +200,14 @@ export function Launch() {
           </Container>
 
           <Container title="Configure storage">
-            <div className="row">
-              1x <input className="inp" type="number" style={{ width: 80 }} min={1} max={30} value={f.size} onChange={(e) => set({ size: Number(e.target.value) })} /> GiB
-              <Select className="inp" value={f.volType} onChange={(e) => set({ volType: e.target.value })}>
+            <div className="storage-row">
+              <span>1x</span>
+              <input className="inp" type="number" min={1} max={30} value={f.size} aria-label="Root volume size (GiB)" onChange={(e) => set({ size: Number(e.target.value) })} />
+              <span>GiB</span>
+              <Select value={f.volType} onChange={(e) => set({ volType: e.target.value })}>
                 {['gp3', 'gp2', 'standard'].map((x) => <option key={x}>{x}</option>)}
               </Select>
-              Root volume
+              <span className="muted">Root volume ({image?.RootDeviceName || '/dev/xvda'}, deleted on termination)</span>
             </div>
           </Container>
 
