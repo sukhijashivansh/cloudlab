@@ -5,7 +5,7 @@ services:
     build:
       context: ./engine
       dockerfile: docker/Dockerfile
-    image: cloudlab/engine:2.4.0
+    image: cloudlab/engine:latest
     ports:
       - "127.0.0.1:4566:4566"
     volumes:

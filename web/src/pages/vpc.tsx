@@ -659,6 +659,7 @@ export function NatGateways() {
       title="NAT gateways"
       load={async () => (await ec2('DescribeNatGateways')).NatGateways || []}
       rowKey={(n) => n.NatGatewayId}
+      gone={(n) => ['deleting', 'deleted'].includes(n.State)}
       cols={[
         { h: 'Name', r: (n) => nameOf(n) || '-' },
         { h: 'NAT gateway ID', r: (n) => <Copy text={n.NatGatewayId} /> },
@@ -769,6 +770,7 @@ export function Endpoints() {
       title="Endpoints"
       load={async () => (await ec2('DescribeVpcEndpoints')).VpcEndpoints || []}
       rowKey={(e) => e.VpcEndpointId}
+      gone={(e) => ['deleting', 'deleted'].includes((e.State || '').toLowerCase())}
       cols={[
         { h: 'Name', r: (e) => nameOf(e) || '-' },
         { h: 'VPC endpoint ID', r: (e) => <Copy text={e.VpcEndpointId} /> },
@@ -820,6 +822,7 @@ export function Peering() {
       title="Peering connections"
       load={async () => (await ec2('DescribeVpcPeeringConnections')).VpcPeeringConnections || []}
       rowKey={(p) => p.VpcPeeringConnectionId}
+      gone={(p) => ['deleted', 'deleting', 'rejected'].includes(p.Status?.Code)}
       cols={[
         { h: 'Name', r: (p) => nameOf(p) || '-' },
         { h: 'Peering connection ID', r: (p) => <Copy text={p.VpcPeeringConnectionId} /> },

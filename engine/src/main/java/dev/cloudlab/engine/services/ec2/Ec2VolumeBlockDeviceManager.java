@@ -115,6 +115,80 @@ public class Ec2VolumeBlockDeviceManager implements ContainerTeardown, Resettabl
         }
     }
 
+    private static final int SNAPSHOT_COPY_TIMEOUT_SECONDS = 300;
+
+    private static String volumeFile(String volumeId) {
+        return "/volumes/" + volumeId + ".raw";
+    }
+
+    private static String snapshotFile(String snapshotId) {
+        return "/volumes/snapshots/" + snapshotId + ".raw";
+    }
+
+    /**
+     * Copies a volume's backing file into the snapshot store, keeping it sparse. A volume that
+     * has no backing file yet (never written) snapshots as empty.
+     */
+    public boolean snapshotVolume(String volumeId, String snapshotId) {
+        if (!isAvailable() || volumeId == null || snapshotId == null) {
+            return false;
+        }
+        return withVolumeLock(volumeId, () -> {
+            String helperId = ensureHelperContainer();
+            if (helperId == null) {
+                LOG.warnv("EC2 volume helper container unavailable; snapshot {0} has no data", snapshotId);
+                return false;
+            }
+            String script = "mkdir -p /volumes/snapshots\n"
+                    + "if [ -f \"$1\" ]; then cp --sparse=always \"$1\" \"$2\" 2>/dev/null || cp \"$1\" \"$2\"; fi";
+            ContainerExec.Result result = execInContainer(helperId,
+                    new String[]{"sh", "-c", script, "snapshot", volumeFile(volumeId), snapshotFile(snapshotId)},
+                    SNAPSHOT_COPY_TIMEOUT_SECONDS);
+            if (result.exitCode() != 0) {
+                LOG.warnv("Failed to copy volume {0} into snapshot {1}: {2}", volumeId, snapshotId, result.summary());
+            }
+            return result.exitCode() == 0;
+        });
+    }
+
+    /**
+     * Creates a volume's backing file from a snapshot's data, grown to {@code sizeGib}. Falls back
+     * to an empty volume when the snapshot has no data on disk.
+     */
+    public void createVolumeFromSnapshot(String volumeId, String snapshotId, int sizeGib) {
+        if (!isAvailable()) {
+            return;
+        }
+        String helperId = ensureHelperContainer();
+        if (helperId == null) {
+            return;
+        }
+        int effectiveSize = sizeGib > 0 ? sizeGib : 8;
+        String script = "if [ -f \"$2\" ]; then cp --sparse=always \"$2\" \"$1\" 2>/dev/null || cp \"$2\" \"$1\"; fi\n"
+                + "truncate -s \"$3\"G \"$1\"";
+        ContainerExec.Result result = execInContainer(helperId,
+                new String[]{"sh", "-c", script, "restore", volumeFile(volumeId), snapshotFile(snapshotId),
+                        String.valueOf(effectiveSize)},
+                SNAPSHOT_COPY_TIMEOUT_SECONDS);
+        if (result.exitCode() != 0) {
+            LOG.warnv("Failed to restore volume {0} from snapshot {1}: {2}", volumeId, snapshotId, result.summary());
+        }
+    }
+
+    /** Deletes a snapshot's data. */
+    public boolean deleteSnapshot(String snapshotId) {
+        if (!isAvailable() || snapshotId == null) {
+            return false;
+        }
+        String helperId = ensureHelperContainer();
+        if (helperId == null) {
+            return false;
+        }
+        ContainerExec.Result result = execInContainer(helperId,
+                new String[]{"sh", "-c", "rm -f \"$1\"", "delete", snapshotFile(snapshotId)}, DEFAULT_TIMEOUT_SECONDS);
+        return result.exitCode() == 0;
+    }
+
     private static final Pattern VALID_DEVICE_PATTERN =
             Pattern.compile("^(/dev/)?[a-zA-Z0-9/_-]+$");
 

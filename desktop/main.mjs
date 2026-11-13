@@ -10,7 +10,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ENGINE_IMAGE = 'cloudlab/engine:2.4.0';
+// The engine ships with the app and is tagged with its version, so an app update brings its engine along.
+const ENGINE_IMAGE = `cloudlab/engine:${app.getVersion()}`;
 const ENGINE_NAME = 'cloudlab-engine';
 const home = (p) => p.replace(/^~/, os.homedir());
 
@@ -106,7 +107,9 @@ async function ensureImage() {
 
 async function ensureEngine() {
   const existing = (await docker.listContainers({ all: true, filters: { name: [`^/${ENGINE_NAME}$`] } }))[0];
-  if (existing?.State === 'running' && existing.Image === ENGINE_IMAGE) {
+  const imageId = (await docker.getImage(ENGINE_IMAGE).inspect()).Id;
+  // Reuse a running engine only if it runs this app's engine; otherwise replace it (its data volume stays).
+  if (existing?.State === 'running' && existing.ImageID === imageId) {
     const port = existing.Ports.find((p) => p.PrivatePort === 4566 && p.PublicPort)?.PublicPort;
     if (port) return `http://localhost:${port}`;
   }

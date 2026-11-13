@@ -540,6 +540,8 @@ export const RLink = ({ to, children }: { to: string; children: React.ReactNode 
 export type Col<T> = { h: string; r: (x: T) => React.ReactNode; s?: (x: T) => string };
 export type Action<T> = { label: string; run: (sel: T[], reload: () => void) => any; enabled?: (sel: T[]) => boolean; divider?: boolean };
 
+const VANISH_MS = 7000;
+
 export function ResourcePage<T>(p: {
   title: string;
   desc?: React.ReactNode;
@@ -555,18 +557,38 @@ export function ResourcePage<T>(p: {
   initialFilter?: string;
   /** Dropdown filter on one attribute, e.g. instance state. Values listed in this order. */
   facet?: { label: string; of: (x: T) => string; values: string[] };
+  /** Rows that are on their way out (terminated, deleted): they blink and vanish within 7 s. */
+  gone?: (x: T) => boolean;
 }) {
   const { flash } = useUI();
-  const [rows, setRows] = useState<T[] | null>(null);
+  const [allRows, setRows] = useState<T[] | null>(null);
   const [sel, setSel] = useState<string[]>([]);
   const [filter, setFilter] = useState(p.initialFilter || new URLSearchParams(location.search).get('q') || '');
   const [err, setErr] = useState('');
   const loadRef = useRef(p.load);
   loadRef.current = p.load;
+  const goneRef = useRef(p.gone);
+  goneRef.current = p.gone;
+  const keyRef = useRef(p.rowKey);
+  keyRef.current = p.rowKey;
+  // When each row was first seen gone. Rows already gone on the first load count as long gone.
+  const goneSince = useRef(new Map<string, number>());
+  const loadedOnce = useRef(false);
+  const [tick, setTick] = useState(0);
 
   const reload = useCallback(async () => {
     try {
-      setRows(await loadRef.current());
+      const data = await loadRef.current();
+      const gone = goneRef.current;
+      if (gone) {
+        const now = Date.now();
+        for (const r of data) {
+          const k = keyRef.current(r);
+          if (gone(r) && !goneSince.current.has(k)) goneSince.current.set(k, loadedOnce.current ? now : 0);
+        }
+      }
+      loadedOnce.current = true;
+      setRows(data);
       setErr('');
     } catch (e: any) {
       setErr(e.message);
@@ -579,6 +601,17 @@ export function ResourcePage<T>(p: {
     const t = setInterval(reload, p.poll || 8000);
     return () => clearInterval(t);
   }, [reload, p.poll]);
+
+  const sinceGone = (r: T) => Date.now() - (goneSince.current.get(p.rowKey(r)) ?? 0);
+  const rows = useMemo(() => (allRows && p.gone ? allRows.filter((r) => !p.gone!(r) || sinceGone(r) < VANISH_MS) : allRows), [allRows, tick]);
+  // Re-render as soon as the next vanishing row's 7 s are up.
+  useEffect(() => {
+    if (!rows || !p.gone) return;
+    const left = rows.filter((r) => p.gone!(r)).map((r) => VANISH_MS - sinceGone(r));
+    if (!left.length) return;
+    const t = setTimeout(() => setTick((x) => x + 1), Math.max(50, Math.min(...left) + 30));
+    return () => clearTimeout(t);
+  }, [rows]);
 
   const [sort, setSort] = useState<{ i: number; dir: 1 | -1 } | null>(null);
   const [facetVal, setFacetVal] = useState('');
@@ -684,7 +717,12 @@ export function ResourcePage<T>(p: {
                 const k = p.rowKey(r);
                 const on = sel.includes(k);
                 return (
-                  <tr key={k} className={on ? 'sel' : ''} onClick={() => toggle(k)}>
+                  <tr
+                    key={k}
+                    className={`${on ? 'sel' : ''} ${p.gone?.(r) ? 'vanishing' : ''}`}
+                    style={p.gone?.(r) ? { animationDelay: `-${sinceGone(r)}ms` } : undefined}
+                    onClick={() => toggle(k)}
+                  >
                     <td><input type={p.multi ? 'checkbox' : 'radio'} readOnly checked={on} /></td>
                     {p.cols.map((c) => <td key={c.h}>{c.r(r)}</td>)}
                   </tr>

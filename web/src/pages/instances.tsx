@@ -36,7 +36,8 @@ export function Instances() {
           .sort((a: any, b: any) => +new Date(b.LaunchTime) - +new Date(a.LaunchTime));
       }}
       rowKey={(i) => i.InstanceId}
-      facet={{ label: 'Instance state', of: (i) => i.State?.Name, values: ['running', 'pending', 'stopping', 'stopped', 'shutting-down', 'terminated'] }}
+      facet={{ label: 'Instance state', of: (i) => i.State?.Name, values: ['running', 'pending', 'stopping', 'stopped'] }}
+      gone={(i) => ['shutting-down', 'terminated'].includes(i.State?.Name)}
       cols={[
         { h: 'Name', r: (i) => nameOf(i) || '-' },
         { h: 'Instance ID', r: (i) => <Copy text={i.InstanceId} /> },

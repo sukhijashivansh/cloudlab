@@ -55,7 +55,8 @@ export function Volumes() {
       title="Volumes"
       load={async () => (await ec2('DescribeVolumes')).Volumes || []}
       rowKey={(v) => v.VolumeId}
-      facet={{ label: 'Volume state', of: (v) => v.State, values: ['available', 'in-use', 'creating', 'deleting'] }}
+      facet={{ label: 'Volume state', of: (v) => v.State, values: ['available', 'in-use', 'creating'] }}
+      gone={(v) => ['deleting', 'deleted'].includes(v.State)}
       cols={[
         { h: 'Name', r: (v) => nameOf(v) || '-' },
         { h: 'Volume ID', r: (v) => <Copy text={v.VolumeId} /> },
@@ -126,7 +127,7 @@ export function Volumes() {
             title: `Create snapshot · ${v.VolumeId}`,
             fields: [{ k: 'desc', label: 'Description' }, { k: 'name', label: 'Name' }],
             run: (x) => ec2('CreateSnapshot', { VolumeId: v.VolumeId, Description: x.desc || undefined, TagSpecifications: nameTags('snapshot', x.name) }),
-          }).then((ok) => ok && 'Snapshot started'),
+          }).then((ok) => ok && 'Snapshot created'),
         },
         renameAction(ui, (v: any) => v.VolumeId),
         deleteAction(ui, 'Delete volume', (v: any) => v.VolumeId, (v) => ec2('DeleteVolume', { VolumeId: v.VolumeId })),
@@ -146,6 +147,7 @@ export function Snapshots() {
       title="Snapshots"
       load={async () => (await ec2('DescribeSnapshots', { OwnerIds: ['self'] })).Snapshots || []}
       rowKey={(s) => s.SnapshotId}
+      gone={(s) => s.State === 'deleting'}
       cols={[
         { h: 'Name', r: (s) => nameOf(s) || '-' },
         { h: 'Snapshot ID', r: (s) => <Copy text={s.SnapshotId} /> },

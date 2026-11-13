@@ -510,3 +510,9 @@ td .sel-btn { min-width: 150px; }
 .storage-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .storage-row .inp { width: 80px; height: 34px; }
 .storage-row .sel-btn { width: 130px; flex: none; }
+
+/* Terminated / deleted rows: two quick blinks, then fade out over the rest of 7 s. */
+@keyframes vanish {
+  0% { opacity: 1; } 5% { opacity: .2; } 10% { opacity: 1; } 15% { opacity: .2; } 20% { opacity: 1; } 100% { opacity: 0; }
+}
+.tbl tr.vanishing { animation: vanish 7s linear forwards; pointer-events: none; }

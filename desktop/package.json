@@ -1,7 +1,7 @@
 {
   "name": "cloudlab-desktop",
   "productName": "CloudLab",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Your own cloud, on your laptop.",
   "private": true,
   "type": "module",

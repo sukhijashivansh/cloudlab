@@ -13660,6 +13660,22 @@ public class Ec2Service implements ContainerTeardown, ResourceProvider, Resettab
                                int size, boolean encrypted, String kmsKeyId, int iops, Integer throughput,
                                String snapshotId, List<Tag> volumeTags) {
         ensureDefaultResources(region);
+        Snapshot source = null;
+        if (snapshotId != null && !snapshotId.isBlank()) {
+            source = snapshots.get(key(region, snapshotId)).orElseThrow(() -> new AwsException(
+                    "InvalidSnapshot.NotFound", "The snapshot '" + snapshotId + "' does not exist.", 400));
+            Integer snapshotSize = source.getVolumeSize();
+            if (snapshotSize != null) {
+                // Size defaults to the snapshot's size and can only be equal or larger.
+                if (size > 0 && size < snapshotSize) {
+                    throw new AwsException("InvalidParameterValue", "Volume of " + size
+                            + "GiB is smaller than snapshot '" + snapshotId + "', expect size >= " + snapshotSize + "GiB", 400);
+                }
+                if (size <= 0) {
+                    size = snapshotSize;
+                }
+            }
+        }
         Volume vol = newVolume(region, availabilityZone, volumeType, size, encrypted, kmsKeyId, iops, throughput,
                 snapshotId);
         String volumeId = vol.getVolumeId();
@@ -13670,9 +13686,70 @@ public class Ec2Service implements ContainerTeardown, ResourceProvider, Resettab
         }
         volumes.put(key(region, volumeId), vol);
         if (volumeBlockDeviceManager != null) {
-            volumeBlockDeviceManager.createVolume(volumeId, vol.getSize());
+            if (source != null) {
+                volumeBlockDeviceManager.createVolumeFromSnapshot(volumeId, source.getSnapshotId(), vol.getSize());
+            } else {
+                volumeBlockDeviceManager.createVolume(volumeId, vol.getSize());
+            }
         }
         return vol;
+    }
+
+    /**
+     * CreateSnapshot. The volume's data is copied before this returns, so the snapshot is
+     * reported as completed straight away.
+     */
+    public Snapshot createSnapshot(String region, String volumeId, String description, List<Tag> tags) {
+        if (volumeId == null || volumeId.isBlank()) {
+            throw new AwsException("MissingParameter", "The request must contain the parameter VolumeId", 400);
+        }
+        Volume vol = volumes.get(key(region, volumeId)).orElseThrow(() -> new AwsException(
+                "InvalidVolume.NotFound", "The volume '" + volumeId + "' does not exist.", 400));
+        Snapshot snapshot = new Snapshot();
+        snapshot.setSnapshotId("snap-" + randomHex(17));
+        snapshot.setVolumeId(volumeId);
+        snapshot.setVolumeSize(vol.getSize());
+        snapshot.setOwnerId(callerAccountId());
+        snapshot.setState("completed");
+        snapshot.setProgress("100%");
+        snapshot.setDescription(description == null ? "" : description);
+        snapshot.setStartTime(Instant.now());
+        snapshot.setEncrypted(vol.isEncrypted());
+        snapshot.setRegion(region);
+        if (tags != null && !tags.isEmpty()) {
+            snapshot.setTags(new ArrayList<>(tags));
+            putTags(region, snapshot.getSnapshotId(), new ArrayList<>(tags));
+        }
+        if (volumeBlockDeviceManager != null) {
+            volumeBlockDeviceManager.snapshotVolume(volumeId, snapshot.getSnapshotId());
+        }
+        snapshots.put(key(region, snapshot.getSnapshotId()), snapshot);
+        return snapshot;
+    }
+
+    /** DeleteSnapshot. A snapshot an AMI still uses cannot be deleted. */
+    public void deleteSnapshot(String region, String snapshotId) {
+        if (snapshotId == null || snapshotId.isBlank()) {
+            throw new AwsException("MissingParameter", "The request must contain the parameter SnapshotId", 400);
+        }
+        snapshots.get(key(region, snapshotId)).orElseThrow(() -> new AwsException(
+                "InvalidSnapshot.NotFound", "The snapshot '" + snapshotId + "' does not exist.", 400));
+        boolean usedByImage = registeredImages.scan(k -> true).stream()
+                .filter(image -> region.equals(image.getRegion()))
+                .filter(image -> !DEREGISTERED_STATE.equals(image.getState()))
+                .flatMap(image -> image.getBlockDeviceMappings().stream())
+                .map(BlockDeviceMapping::getEbs)
+                .filter(Objects::nonNull)
+                .anyMatch(ebs -> snapshotId.equals(ebs.getSnapshotId()));
+        if (usedByImage) {
+            throw new AwsException("InvalidSnapshot.InUse",
+                    "The snapshot " + snapshotId + " is currently in use by an AMI", 400);
+        }
+        snapshots.delete(key(region, snapshotId));
+        removeTags(region, snapshotId);
+        if (volumeBlockDeviceManager != null) {
+            volumeBlockDeviceManager.deleteSnapshot(snapshotId);
+        }
     }
 
     /**
