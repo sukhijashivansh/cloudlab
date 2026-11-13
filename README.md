@@ -6,7 +6,7 @@ A local AWS console for practicing VPC and EC2: real instances, real load balanc
 
 - Docker Desktop
 - Node.js 20+
-- [Floci](https://hub.docker.com/r/floci/floci) on `localhost:4566` (the local AWS API engine)
+- The local AWS API engine ([Floci](https://hub.docker.com/r/floci/floci)), started for you by `docker compose up -d`
 
 ## Get started
 
