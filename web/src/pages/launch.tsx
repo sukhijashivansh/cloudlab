@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ec2, getJson, nameOf } from '../api';
 import { Container, MultiSelect, useUI, Alert, Select } from '../ui';
+import { Icon } from '../icons';
 
 const FEATURED = ['ubuntu-noble-24.04', 'al2023', 'amzn2', 'debian-12', 'alpine', 'ubuntu-jammy'];
 
@@ -59,6 +60,26 @@ export function Launch() {
   useEffect(() => {
     if (compatible.length && !compatible.some((t) => t.InstanceType === f.type)) set({ type: compatible.find((t) => /micro/.test(t.InstanceType))?.InstanceType || compatible[0].InstanceType });
   }, [compatible]);
+
+  const createKey = () =>
+    ui.form({
+      title: 'Create key pair',
+      submit: 'Create key pair',
+      intro: 'The private key downloads once. CloudLab does not keep a copy.',
+      fields: [
+        { k: 'name', label: 'Key pair name', required: true, def: `lab-key-${Math.floor(Math.random() * 1000)}` },
+        { k: 'type', label: 'Key pair type', type: 'select', def: 'ed25519', options: [{ value: 'ed25519', label: 'ED25519' }, { value: 'rsa', label: 'RSA' }] },
+      ],
+      run: async (v) => {
+        const r = await ec2('CreateKeyPair', { KeyName: v.name, KeyType: v.type, KeyFormat: 'pem' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([r.KeyMaterial], { type: 'application/x-pem-file' }));
+        a.download = `${v.name}.pem`;
+        a.click();
+        setKeys((await ec2('DescribeKeyPairs')).KeyPairs || []);
+        set({ key: v.name });
+      },
+    });
 
   const launch = async () => {
     setBusy(true);
@@ -132,10 +153,13 @@ export function Launch() {
             <label className="field">
               <span>Key pair name</span>
               <small>The browser terminal (Connect) works without a key pair.</small>
-              <Select value={f.key} onChange={(e) => set({ key: e.target.value })}>
-                <option value="">Proceed without a key pair</option>
-                {keys.map((k) => <option key={k.KeyName}>{k.KeyName}</option>)}
-              </Select>
+              <div className="field-row">
+                <Select value={f.key} onChange={(e) => set({ key: e.target.value })}>
+                  <option value="">Proceed without a key pair</option>
+                  {keys.map((k) => <option key={k.KeyName}>{k.KeyName}</option>)}
+                </Select>
+                <button type="button" className="btn" onClick={createKey}><Icon name="add" />Create new key pair</button>
+              </div>
             </label>
           </Container>
 

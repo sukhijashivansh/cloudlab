@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ec2, instancesFlat, nameOf, nameTags } from '../api';
+import { ec2, elb, instancesFlat, nameOf, nameTags } from '../api';
 import { deleteAction, renameAction } from '../common';
 import { azOptions, eipOptions, subnetOptions, vpcOptions } from '../options';
 import { Container, Copy, KV, Modal, ResourcePage, RLink, SimpleTable, Status, Tabs, tagsTable, useUI, Alert, Select } from '../ui';
@@ -66,8 +66,25 @@ export function Vpcs() {
             }).then((ok) => ok && 'CIDR associated'),
         },
         renameAction(ui, (v: any) => v.VpcId),
-        deleteAction(ui, 'Delete VPC', (v: any) => v.VpcId, (v) => ec2('DeleteVpc', { VpcId: v.VpcId }),
-          <p className="muted">Delete subnets, gateways, endpoints and non-default security groups first, as on AWS.</p>),
+        {
+          label: 'Delete VPC',
+          enabled: (s) => s.length === 1,
+          run: async ([v]) => {
+            const plan = await planVpcDelete(v.VpcId);
+            if (plan.blockers.length) {
+              await ui.confirm('Delete VPC', <Alert type="warn">{plan.blockers.map((b) => <div key={b}>{b}</div>)}</Alert>);
+              return;
+            }
+            const ok = await ui.confirm(`Delete VPC ${v.VpcId}`, <>
+              <p>The following resources are deleted together with the VPC:</p>
+              <ul>{plan.summary.map((x) => <li key={x}>{x}</li>)}</ul>
+              <p className="muted">Elastic IPs used by NAT gateways stay allocated; release them from Elastic IPs.</p>
+            </>, 'Delete');
+            if (!ok) return;
+            await deleteVpcCascade(v.VpcId, plan);
+            return `Deleted ${v.VpcId} and its resources`;
+          },
+        },
       ]}
       detailTitle={(v) => `${v.VpcId}${nameOf(v) ? ` / ${nameOf(v)}` : ''}`}
       detail={(v) => (
@@ -84,6 +101,63 @@ export function Vpcs() {
       )}
     />
   );
+}
+
+/* What deleting a VPC takes with it, the way the console does it. */
+async function planVpcDelete(vpcId: string) {
+  const f = [{ Name: 'vpc-id', Values: [vpcId] }];
+  const [inst, lbs, subnets, rts, igws, eigws, nats, eps, pcx, acls, sgs] = await Promise.all([
+    instancesFlat(f),
+    elb('DescribeLoadBalancers').then((r) => (r.LoadBalancers || []).filter((l: any) => l.VpcId === vpcId)),
+    ec2('DescribeSubnets', { Filters: f }).then((r) => r.Subnets || []),
+    ec2('DescribeRouteTables', { Filters: f }).then((r) => r.RouteTables || []),
+    ec2('DescribeInternetGateways', { Filters: [{ Name: 'attachment.vpc-id', Values: [vpcId] }] }).then((r) => r.InternetGateways || []),
+    ec2('DescribeEgressOnlyInternetGateways').then((r) => (r.EgressOnlyInternetGateways || []).filter((g: any) => g.Attachments?.some((a: any) => a.VpcId === vpcId))),
+    ec2('DescribeNatGateways', { Filter: f }).then((r) => (r.NatGateways || []).filter((n: any) => !['deleted', 'deleting'].includes(n.State))),
+    ec2('DescribeVpcEndpoints', { Filters: f }).then((r) => r.VpcEndpoints || []),
+    ec2('DescribeVpcPeeringConnections').then((r) => (r.VpcPeeringConnections || []).filter((p: any) => !['deleted', 'rejected', 'failed'].includes(p.Status?.Code) && (p.RequesterVpcInfo?.VpcId === vpcId || p.AccepterVpcInfo?.VpcId === vpcId))),
+    ec2('DescribeNetworkAcls', { Filters: f }).then((r) => (r.NetworkAcls || []).filter((n: any) => !n.IsDefault)),
+    ec2('DescribeSecurityGroups', { Filters: f }).then((r) => (r.SecurityGroups || []).filter((g: any) => g.GroupName !== 'default')),
+  ]);
+  const live = inst.filter((i: any) => !['terminated'].includes(i.State?.Name));
+  const blockers = [
+    ...(live.length ? [`Terminate the ${live.length} instance(s) in this VPC first: ${live.map((i: any) => i.InstanceId).join(', ')}.`] : []),
+    ...(lbs.length ? [`Delete the load balancer(s) in this VPC first: ${lbs.map((l: any) => l.LoadBalancerName).join(', ')}.`] : []),
+  ];
+  const rtsToDelete = rts.filter((r: any) => !r.Associations?.some((a: any) => a.Main));
+  const n = (k: number, what: string) => (k ? [`${k} ${what}${k === 1 ? '' : 's'}`] : []);
+  const summary = [
+    ...n(subnets.length, 'subnet'), ...n(rtsToDelete.length, 'route table'), ...n(igws.length, 'internet gateway'), ...n(eigws.length, 'egress-only internet gateway'),
+    ...n(nats.length, 'NAT gateway'), ...n(eps.length, 'VPC endpoint'), ...n(pcx.length, 'peering connection'), ...n(acls.length, 'network ACL'), ...n(sgs.length, 'security group'),
+    'The VPC itself, with its main route table, default network ACL and default security group',
+  ];
+  return { blockers, summary, subnets, rts: rtsToDelete, igws, eigws, nats, eps, pcx, acls, sgs };
+}
+
+async function deleteVpcCascade(vpcId: string, p: Awaited<ReturnType<typeof planVpcDelete>>) {
+  if (p.eps.length) await ec2('DeleteVpcEndpoints', { VpcEndpointIds: p.eps.map((e: any) => e.VpcEndpointId) });
+  for (const x of p.nats) await ec2('DeleteNatGateway', { NatGatewayId: x.NatGatewayId });
+  for (let i = 0; i < 30 && p.nats.length; i++) {
+    const left = ((await ec2('DescribeNatGateways', { Filter: [{ Name: 'vpc-id', Values: [vpcId] }] })).NatGateways || []).filter((n: any) => n.State !== 'deleted');
+    if (!left.length) break;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  for (const x of p.pcx) await ec2('DeleteVpcPeeringConnection', { VpcPeeringConnectionId: x.VpcPeeringConnectionId });
+  for (const g of p.igws) {
+    await ec2('DetachInternetGateway', { InternetGatewayId: g.InternetGatewayId, VpcId: vpcId });
+    await ec2('DeleteInternetGateway', { InternetGatewayId: g.InternetGatewayId });
+  }
+  for (const g of p.eigws) await ec2('DeleteEgressOnlyInternetGateway', { EgressOnlyInternetGatewayId: g.EgressOnlyInternetGatewayId });
+  for (const s of p.subnets) await ec2('DeleteSubnet', { SubnetId: s.SubnetId });
+  for (const r of p.rts) await ec2('DeleteRouteTable', { RouteTableId: r.RouteTableId });
+  for (const a of p.acls) await ec2('DeleteNetworkAcl', { NetworkAclId: a.NetworkAclId });
+  // Groups can reference each other, so empty them all before deleting any.
+  for (const g of p.sgs) {
+    if (g.IpPermissions?.length) await ec2('RevokeSecurityGroupIngress', { GroupId: g.GroupId, IpPermissions: g.IpPermissions });
+    if (g.IpPermissionsEgress?.length) await ec2('RevokeSecurityGroupEgress', { GroupId: g.GroupId, IpPermissions: g.IpPermissionsEgress });
+  }
+  for (const g of p.sgs) await ec2('DeleteSecurityGroup', { GroupId: g.GroupId });
+  await ec2('DeleteVpc', { VpcId: vpcId });
 }
 
 export function ResourceMap({ vpcId }: { vpcId: string }) {

@@ -5,7 +5,7 @@
 // nginx), which makes ALB practice impossible. Once the proxy is up we replace it with an
 // equivalent iptables DNAT rule (run from a helper container in the instance's network
 // namespace) so metadata keeps working and port 80 is free.
-import { docker } from './docker.mjs';
+import { docker, ensureImage } from './docker.mjs';
 
 const HELPER = 'cloudlab-netns:1';
 
@@ -14,6 +14,7 @@ async function ensureHelper() {
     await docker.getImage(HELPER).inspect();
     return;
   } catch {}
+  await ensureImage('alpine:3.21');
   const c = await docker.createContainer({ Image: 'alpine:3.21', Cmd: ['apk', 'add', '-q', '--no-cache', 'iptables'] });
   await c.start();
   await c.wait();

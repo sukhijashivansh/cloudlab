@@ -106,7 +106,8 @@ export function Modal({ title, onClose, children, footer, wide }: { title: strin
 
 function ConfirmModal({ title, body, danger, onClose }: { title: string; body: React.ReactNode; danger?: string; onClose: (ok: boolean) => void }) {
   const [typed, setTyped] = useState('');
-  const word = danger ? 'delete' : '';
+  // Typed confirmation matches the action, like the console: "delete", "terminate", "release"…
+  const word = danger ? danger.split(' ')[0].toLowerCase() : '';
   return (
     <Modal
       title={title}
@@ -160,9 +161,12 @@ function FormModal({ req, onClose }: { req: FormReq; onClose: (ok: boolean) => v
       }
     >
       {req.intro && <div className="intro">{req.intro}</div>}
+      <form onSubmit={(e) => (e.preventDefault(), submit())}>
       {req.fields.filter((f) => f.show?.(v) ?? true).map((f) => (
         <FieldInput key={f.k} f={f} value={v[f.k]} onChange={(x) => setV((o) => ({ ...o, [f.k]: x }))} />
       ))}
+        <button type="submit" hidden />
+      </form>
       {err && <Alert type="error">{err}</Alert>}
     </Modal>
   );
