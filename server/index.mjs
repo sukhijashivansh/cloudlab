@@ -13,7 +13,7 @@ import { InstanceAgent } from './agent.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 4600);
-const ENDPOINT = process.env.FLOCI_ENDPOINT || 'http://localhost:4566';
+const ENDPOINT = process.env.ENGINE_ENDPOINT || 'http://localhost:4566';
 const REGION = process.env.AWS_REGION || 'us-east-1';
 
 const cfg = { endpoint: ENDPOINT, region: REGION, credentials: { accessKeyId: 'test', secretAccessKey: 'test' } };
@@ -49,12 +49,9 @@ export async function call(service, op, input = {}) {
   return out;
 }
 
-// The engine's own branding shouldn't leak into the console: rename its DNS domain in
-// responses (e.g. load balancer DNS names) and its name in error messages.
-const scrubData = (out) => JSON.parse(JSON.stringify(out).replace(/localhost\.floci\.io/gi, 'cloudlab.local'));
-const scrubText = (t) => String(t ?? '').replace(/localhost\.floci\.io/gi, 'cloudlab.local').replace(/floci/gi, 'lab engine');
-
-const lbPlane = new LbPlane({ call, stateDir: path.join(ROOT, '.state') });
+const STATE_DIR = process.env.CLOUDLAB_STATE_DIR || path.join(ROOT, '.state');
+fs.mkdirSync(STATE_DIR, { recursive: true });
+const lbPlane = new LbPlane({ call, stateDir: STATE_DIR, engine: ENDPOINT });
 
 const app = express();
 app.use(express.json({ limit: '2mb' }));
@@ -64,9 +61,9 @@ app.post('/api/call', async (req, res) => {
   try {
     const out = await call(service, op, input);
     if (!/^(Describe|List|Get)/.test(op)) lbPlane.kick();
-    res.json(scrubData(out));
+    res.json(out);
   } catch (e) {
-    res.status(400).json({ error: scrubText(e.name || 'Error'), message: scrubText(e.message) });
+    res.status(400).json({ error: e.name || 'Error', message: e.message });
   }
 });
 
@@ -118,7 +115,7 @@ app.get('/api/instance-logs/:id', async (req, res) => {
       out.push(buf.subarray(i + 8, i + 8 + len).toString());
       i += 8 + len;
     }
-    res.type('text').send(scrubText(out.join('')) || '(empty)');
+    res.type('text').send(out.join('') || '(empty)');
   } catch (e) {
     res.status(400).type('text').send(e.message);
   }

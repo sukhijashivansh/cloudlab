@@ -1,0 +1,7 @@
+package dev.cloudlab.engine.services.redshift;
+
+import java.time.Instant;
+import java.util.List;
+
+public record TempCredential(String dbUser, String password, Instant expiresAt, List<String> dbGroups) {
+}

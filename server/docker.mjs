@@ -4,12 +4,12 @@ export const docker = new Docker({ socketPath: process.env.DOCKER_SOCK || '/var/
 
 export async function findInstanceContainer(instanceId) {
   if (!/^i-[0-9a-f]+$/.test(instanceId || '')) return null;
-  const list = await docker.listContainers({ all: true, filters: { label: [`io.floci.resource-id=${instanceId}`] } });
+  const list = await docker.listContainers({ all: true, filters: { label: [`io.cloudlab.resource-id=${instanceId}`] } });
   return list[0] || null;
 }
 
 export async function findVpcNetwork(vpcId) {
-  const nets = await docker.listNetworks({ filters: { label: [`floci_vpc_id=${vpcId}`] } });
+  const nets = await docker.listNetworks({ filters: { label: [`cloudlab_vpc_id=${vpcId}`] } });
   return nets[0] || null;
 }
 

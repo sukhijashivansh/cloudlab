@@ -139,7 +139,10 @@ code { background: var(--code-bg); border: 1px solid var(--line); padding: 0 4px
 }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; color: var(--text); text-decoration: none; margin-right: 6px; letter-spacing: -0.3px; }
 .brand:hover { color: var(--text); }
-.brand .mark { width: 26px; height: 26px; background: var(--text); color: var(--panel); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+.brand .mark { width: 24px; height: 24px; flex: none; }
+.brand .mark circle { fill: #00b350; }
+:root[data-theme='dark'] .brand .mark circle { fill: #00e464; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .brand .mark circle { fill: #00e464; } }
 .tb-sep { width: 1px; height: 24px; background: var(--border); margin: 0 8px; }
 .icon-btn {
   height: 36px; min-width: 36px; padding: 0 8px; border: 1px solid transparent; background: transparent; color: var(--text);

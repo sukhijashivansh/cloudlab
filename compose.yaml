@@ -1,8 +1,11 @@
-# Local AWS API engine for CloudLab (EC2, ELB, Network Firewall APIs on :4566).
+# CloudLab engine: the local AWS-compatible API server on :4566. Built from ./engine.
 # It launches instances as containers, so it needs the Docker socket.
 services:
   engine:
-    image: floci/floci:2.4.0
+    build:
+      context: ./engine
+      dockerfile: docker/Dockerfile
+    image: cloudlab/engine:2.4.0
     ports:
       - "127.0.0.1:4566:4566"
     volumes:

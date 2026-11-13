@@ -6,19 +6,31 @@ Your own cloud, on your laptop. An AWS-compatible console for practicing VPC and
 
 - Docker Desktop
 - Node.js 20+
-- The local AWS API engine ([Floci](https://hub.docker.com/r/floci/floci)), started for you by `docker compose up -d`
+- Nothing else: `docker compose up -d` builds and starts the CloudLab engine (the first build takes a few minutes)
 
 ## Get started
 
 ```sh
 git clone https://github.com/Decodx09/cloudlab.git
 cd cloudlab
-docker compose up -d      # local AWS API engine on :4566
+docker compose up -d      # builds and starts the engine on :4566
 npm install
 npm start
 ```
 
 Open **http://localhost:4600**. The marketing site is a single file: `website/index.html`.
+
+## Desktop app (macOS)
+
+A double-click app: it asks once for permission to use Docker Desktop or OrbStack, starts the engine and opens the console. Quitting leaves your cloud running; **Cloud → Stop Cloud and Quit** shuts it down.
+
+```sh
+cd desktop
+npm install
+npm run dist        # → desktop/release/CloudLab-1.0.0-arm64.dmg
+```
+
+The first `dist` builds the engine image and bundles it (needs Docker). Builds are unsigned until a Developer ID is configured.
 
 ## Try it
 

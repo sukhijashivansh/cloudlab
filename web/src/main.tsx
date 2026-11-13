@@ -288,7 +288,10 @@ function Shell() {
   return (
     <>
       <header className="topbar">
-        <Link to="/" className="brand"><span className="mark">CL</span>CloudLab</Link>
+        <Link to="/" className="brand">
+          <svg className="mark" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="15" /><circle cx="50" cy="15" r="10.5" /><circle cx="80.3" cy="32.5" r="10.5" /><circle cx="80.3" cy="67.5" r="10.5" /><circle cx="50" cy="85" r="10.5" /><circle cx="19.7" cy="67.5" r="10.5" /><circle cx="19.7" cy="32.5" r="10.5" /></svg>
+          CloudLab
+        </Link>
         <div className="tb-sep" />
         <AllServicesMenu />
         <Search />

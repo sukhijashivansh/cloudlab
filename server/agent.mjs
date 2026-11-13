@@ -1,6 +1,6 @@
-// Per-instance fix-ups for Floci EC2 containers.
+// Per-instance fix-ups for EC2 instance containers.
 //
-// Floci serves instance metadata through a socat proxy bound to 169.254.169.254:80 inside
+// The engine serves instance metadata through a socat proxy bound to 169.254.169.254:80 inside
 // each instance. That socket blocks any web server listening on 0.0.0.0:80 (e.g. a default
 // nginx), which makes ALB practice impossible. Once the proxy is up we replace it with an
 // equivalent iptables DNAT rule (run from a helper container in the instance's network
@@ -68,9 +68,9 @@ export class InstanceAgent {
   }
 
   async tick() {
-    const list = await docker.listContainers({ filters: { label: ['io.floci.service=ec2'], status: ['running'] } });
+    const list = await docker.listContainers({ filters: { label: ['io.cloudlab.service=ec2'], status: ['running'] } });
     for (const c of list) {
-      const iid = c.Labels['io.floci.resource-id'];
+      const iid = c.Labels['io.cloudlab.resource-id'];
       if (!iid?.startsWith('i-') || this.busy.has(c.Id)) continue;
       const info = await docker.getContainer(c.Id).inspect();
       const started = info.State.StartedAt;
@@ -88,8 +88,8 @@ export class InstanceAgent {
   /** Make the container feel like an EC2 host: systemctl works, hostname is ip-a-b-c-d. */
   async setupGuest(id, info) {
     const ct = docker.getContainer(id);
-    const iid = info.Config.Labels['io.floci.resource-id'];
-    const vpcNet = Object.entries(info.NetworkSettings.Networks || {}).find(([name]) => name.startsWith('floci-aws-vpc-'));
+    const iid = info.Config.Labels['io.cloudlab.resource-id'];
+    const vpcNet = Object.entries(info.NetworkSettings.Networks || {}).find(([name]) => name.startsWith('cloudlab-aws-vpc-'));
     const ip = vpcNet?.[1]?.IPAddress;
     const host = ip ? `ip-${ip.replace(/\./g, '-')}` : '';
     // Reaper first, so services started by user data are parented correctly.
@@ -117,9 +117,9 @@ export class InstanceAgent {
 
   async fix(id, info) {
     const ct = docker.getContainer(id);
-    const iid = info.Config.Labels['io.floci.resource-id'];
+    const iid = info.Config.Labels['io.cloudlab.resource-id'];
     // Not bootstrapped yet: retry on the next tick. Proxy already gone: nothing to do.
-    const pid = (await exec(ct, 'cat /tmp/floci-imds-proxy.pid 2>/dev/null')).out;
+    const pid = (await exec(ct, 'cat /tmp/cloudlab-imds-proxy.pid 2>/dev/null')).out;
     if (!/^\d+$/.test(pid)) return false;
     if ((await exec(ct, `kill -0 ${pid}`)).code !== 0) return true;
     const env = Object.fromEntries((info.Config.Env || []).map((e) => [e.slice(0, e.indexOf('=')), e.slice(e.indexOf('=') + 1)]));

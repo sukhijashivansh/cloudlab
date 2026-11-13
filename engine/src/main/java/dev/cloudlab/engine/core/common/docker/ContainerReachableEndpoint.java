@@ -1,0 +1,75 @@
+package dev.cloudlab.engine.core.common.docker;
+
+import dev.cloudlab.engine.config.EmulatorConfig;
+import dev.cloudlab.engine.core.common.dns.EmbeddedDnsServer;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+/**
+ * Computes the CloudLab base URL reachable from <em>inside</em> a Docker container that CloudLab launches.
+ *
+ * <p>When the embedded DNS server is active, containers built with
+ * {@code ContainerBuilder.Builder.withEmbeddedDns()} have it wired as their resolver and can reach CloudLab by
+ * the configured hostname (or the default DNS suffix). Otherwise we fall back to the raw Docker host
+ * address (e.g. {@code host.docker.internal} or the bridge IP) resolved by {@link DockerHostResolver}.
+ *
+ * <p>This is the single definition of "how a container reaches CloudLab", shared by:
+ * <ul>
+ *   <li>{@link LaunchedContainerAwsEnv}, which sets the AWS endpoint for Lambda, ECS, Flink and MWAA
+ *       containers</li>
+ *   <li>{@code Ec2ContainerManager}, for the {@code AWS_ENDPOINT_URL} of EC2 instance containers</li>
+ *   <li>{@code CustomResourceCfnProvisioner}, for the {@code ResponseURL} a custom resource
+ *       Lambda PUTs its result to</li>
+ *   <li>{@code CloudLabDuckClient}, for the S3 endpoint the DuckDB sidecar calls</li>
+ * </ul>
+ *
+ * <p>Kubernetes pods do not use it: {@code KubernetesCloudLabAddressResolver} builds their endpoint
+ * without the embedded DNS server.
+ */
+@ApplicationScoped
+public class ContainerReachableEndpoint {
+
+    private final EmulatorConfig config;
+    private final DockerHostResolver dockerHostResolver;
+    private final EmbeddedDnsServer embeddedDnsServer;
+    private final int httpPort;
+
+    @Inject
+    public ContainerReachableEndpoint(EmulatorConfig config,
+                                      DockerHostResolver dockerHostResolver,
+                                      EmbeddedDnsServer embeddedDnsServer,
+                                      @ConfigProperty(name = "quarkus.http.port") int httpPort) {
+        this.config = config;
+        this.dockerHostResolver = dockerHostResolver;
+        this.embeddedDnsServer = embeddedDnsServer;
+        this.httpPort = httpPort;
+    }
+
+    /**
+     * The CloudLab {@code http://host:port} base URL reachable from inside a launched Docker container.
+     *
+     * <p>The port is the one CloudLab listens on, not the port in {@code cloudlab.base-url}: base-url
+     * advertises the host-facing address, which differs under a port mapping such as
+     * {@code -p 4811:4566} and is refused inside the Docker network. That is
+     * {@code quarkus.http.port}, which defaults to {@code cloudlab.port} but can be overridden on its
+     * own; with TLS enabled the HTTP server moves to a loopback-only internal port and the public
+     * listener is {@code TlsProxyServer} on {@code cloudlab.port}.
+     */
+    public String baseUrl() {
+        return baseUrl(true);
+    }
+
+    /** Uses the Docker host when the container does not receive CloudLab's DNS resolver. */
+    public String baseUrl(boolean useEmbeddedDns) {
+        String cloudlabHostname = useEmbeddedDns && embeddedDnsServer.getServerIp().isPresent()
+                ? config.hostname().orElse(EmbeddedDnsServer.DEFAULT_SUFFIX)
+                : dockerHostResolver.resolve();
+        return "http://" + cloudlabHostname + ":" + port();
+    }
+
+    /** The port of {@link #baseUrl()}: the one a launched container can reach CloudLab on. */
+    public int port() {
+        return config.tls().enabled() ? config.port() : httpPort;
+    }
+}

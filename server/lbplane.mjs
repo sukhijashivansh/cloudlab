@@ -1,4 +1,4 @@
-// Data plane for ALB/NLB. Floci only stores load balancer config, so for every load
+// Data plane for ALB/NLB. The engine only stores load balancer config, so for every load
 // balancer we run an HAProxy container inside the VPC's Docker network, generated from
 // its listeners, rules and target groups. Listener ports are published on 127.0.0.1.
 import fs from 'node:fs';
@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { docker, findVpcNetwork, ensureImage } from './docker.mjs';
 
 const IMAGE = 'haproxy:2.9-alpine';
-const FIRST_PORT = 8100;
+const FIRST_PORT = Number(process.env.LB_PORT_BASE || 8100);
 const hash = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 10);
 // Single quotes: HAProxy expands $VARS inside double quotes, which breaks regex anchors.
 const q = (s) => `'${String(s ?? '').replace(/'/g, `'\\''`)}'`;
@@ -23,8 +23,11 @@ function matcherRe(code = '200') {
 }
 
 export class LbPlane {
-  constructor({ call, stateDir }) {
+  constructor({ call, stateDir, engine }) {
     this.call = call;
+    // Load balancer containers are tagged with their engine so two CloudLab servers on one
+    // machine never adopt or delete each other's.
+    this.engine = engine;
     this.dir = stateDir;
     this.file = path.join(stateDir, 'lbplane.json');
     this.state = fs.existsSync(this.file) ? JSON.parse(fs.readFileSync(this.file, 'utf8')) : { ports: {} };
@@ -88,7 +91,7 @@ export class LbPlane {
       return (tgCache[arn] = { tg, targets: TargetHealthDescriptions.map((d) => d.Target) });
     };
 
-    const containers = await docker.listContainers({ all: true, filters: { label: ['cloudlab.lb'] } });
+    const containers = await docker.listContainers({ all: true, filters: { label: [`cloudlab.engine=${this.engine}`] } });
     const live = new Set();
     const newStatus = {};
     const backendMap = {}; // haproxy backend name -> tgArn
@@ -212,6 +215,8 @@ export class LbPlane {
         }
         if (!existing || existing.Labels['cloudlab.ports'] !== portsKey) {
           await ensureImage(IMAGE);
+          // A container left with this name by an older version would block the create.
+          if (!existing) await docker.getContainer(name).remove({ force: true }).catch(() => {});
           const exposed = {}, bindings = {};
           for (const [cp, hp] of Object.entries(ports)) {
             exposed[`${cp}/tcp`] = {};
@@ -219,7 +224,7 @@ export class LbPlane {
           }
           const c = await docker.createContainer({
             name, Image: IMAGE, User: 'root',
-            Labels: { 'cloudlab.lb': lb.LoadBalancerArn, 'cloudlab.ports': portsKey },
+            Labels: { 'cloudlab.lb': lb.LoadBalancerArn, 'cloudlab.ports': portsKey, 'cloudlab.engine': this.engine },
             ExposedPorts: exposed,
             HostConfig: { PortBindings: bindings, Binds: [`${dir}:/usr/local/etc/haproxy:ro`], NetworkMode: net.Name, RestartPolicy: { Name: 'unless-stopped' } },
           });
