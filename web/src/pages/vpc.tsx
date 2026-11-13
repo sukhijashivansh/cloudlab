@@ -161,7 +161,18 @@ async function deleteVpcCascade(vpcId: string, p: Awaited<ReturnType<typeof plan
 }
 
 export function ResourceMap({ vpcId }: { vpcId: string }) {
+  const ui = useUI();
   const [d, setD] = useState<any>(null);
+  const [version, setVersion] = useState(0);
+  const respond = async (id: string, accept: boolean) => {
+    try {
+      await ec2(accept ? 'AcceptVpcPeeringConnection' : 'RejectVpcPeeringConnection', { VpcPeeringConnectionId: id });
+      ui.flash('success', accept ? `Accepted ${id}. Add routes in both VPCs to send traffic through it.` : `Rejected ${id}`);
+      setVersion((v) => v + 1);
+    } catch (e: any) {
+      ui.flash('error', e.message);
+    }
+  };
   useEffect(() => {
     const f = [{ Name: 'vpc-id', Values: [vpcId] }];
     Promise.all([
@@ -178,7 +189,7 @@ export function ResourceMap({ vpcId }: { vpcId: string }) {
       pcx: (p.VpcPeeringConnections || []).filter((x: any) => x.RequesterVpcInfo?.VpcId === vpcId || x.AccepterVpcInfo?.VpcId === vpcId),
       inst,
     }));
-  }, [vpcId]);
+  }, [vpcId, version]);
   if (!d) return <p className="muted">Loading map…</p>;
   const rtFor = (sid: string) => d.rts.find((r: any) => r.Associations?.some((a: any) => a.SubnetId === sid)) || d.rts.find((r: any) => r.Associations?.some((a: any) => a.Main));
   const isPublic = (rt: any) => rt?.Routes?.some((r: any) => r.GatewayId?.startsWith('igw-'));
@@ -217,7 +228,22 @@ export function ResourceMap({ vpcId }: { vpcId: string }) {
         {d.igws.map((g: any) => <div key={g.InternetGatewayId} className="node gw"><b>{nameOf(g) || g.InternetGatewayId}</b><small>Internet gateway</small></div>)}
         {d.nats.map((g: any) => <div key={g.NatGatewayId} className="node gw"><b>{nameOf(g) || g.NatGatewayId}</b><small>NAT gateway · {g.SubnetId}</small></div>)}
         {d.eps.map((g: any) => <div key={g.VpcEndpointId} className="node gw"><b>{g.VpcEndpointId}</b><small>{g.ServiceName}</small></div>)}
-        {d.pcx.map((g: any) => <div key={g.VpcPeeringConnectionId} className="node gw"><b>{g.VpcPeeringConnectionId}</b><small>Peering · {g.Status?.Code}</small></div>)}
+        {d.pcx.map((g: any) => {
+          const other = g.RequesterVpcInfo?.VpcId === vpcId ? g.AccepterVpcInfo : g.RequesterVpcInfo;
+          return (
+            <div key={g.VpcPeeringConnectionId} className="node gw">
+              <RLink to={`/vpc/peering?q=${g.VpcPeeringConnectionId}`}><b>{g.VpcPeeringConnectionId}</b></RLink>
+              <small>Peering with {other?.VpcId} ({other?.CidrBlock})</small>
+              <small><Status s={g.Status?.Code} /></small>
+              {g.Status?.Code === 'pending-acceptance' && (
+                <div className="row" style={{ marginTop: 8 }}>
+                  <button className="btn sm primary" onClick={() => respond(g.VpcPeeringConnectionId, true)}>Accept</button>
+                  <button className="btn sm" onClick={() => respond(g.VpcPeeringConnectionId, false)}>Reject</button>
+                </div>
+              )}
+            </div>
+          );
+        })}
         {!d.igws.length && !d.nats.length && !d.eps.length && !d.pcx.length && <p className="muted">None</p>}
       </div>
     </div>
@@ -821,8 +847,32 @@ export function Peering() {
         renameAction(ui, (p: any) => p.VpcPeeringConnectionId),
         deleteAction(ui, 'Delete peering connection', (p: any) => p.VpcPeeringConnectionId, (p) => ec2('DeleteVpcPeeringConnection', { VpcPeeringConnectionId: p.VpcPeeringConnectionId })),
       ]}
-      detail={(p) => <Tabs tabs={[
-        ['Details', <KV key="d" items={[['ID', <Copy text={p.VpcPeeringConnectionId} />], ['Status', `${p.Status?.Code} ${p.Status?.Message || ''}`], ['Requester', info(p.RequesterVpcInfo)], ['Accepter', info(p.AccepterVpcInfo)], ['Expiration', p.ExpirationTime && new Date(p.ExpirationTime).toLocaleString()]]} />],
+      detail={(p, reload) => <Tabs tabs={[
+        ['Details', (
+          <div key="d">
+            {p.Status?.Code === 'pending-acceptance' && (
+              <Alert type="info">
+                <div className="row" style={{ justifyContent: 'space-between' }}>
+                  <span>This request is waiting for the accepter VPC ({p.AccepterVpcInfo?.VpcId}) to accept it.</span>
+                  <span className="row">
+                    <button className="btn sm primary" onClick={async () => { try { await ec2('AcceptVpcPeeringConnection', { VpcPeeringConnectionId: p.VpcPeeringConnectionId }); ui.flash('success', 'Peering connection accepted. Now add routes in both VPCs.'); reload(); } catch (e: any) { ui.flash('error', e.message); } }}>Accept request</button>
+                    <button className="btn sm" onClick={async () => { try { await ec2('RejectVpcPeeringConnection', { VpcPeeringConnectionId: p.VpcPeeringConnectionId }); ui.flash('success', 'Peering connection rejected'); reload(); } catch (e: any) { ui.flash('error', e.message); } }}>Reject</button>
+                  </span>
+                </div>
+              </Alert>
+            )}
+            {p.Status?.Code === 'active' && (
+              <Alert type="info">
+                Traffic only flows once both sides have a route through this connection:
+                <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                  <li>In <RLink to={`/vpc/route-tables?q=${p.RequesterVpcInfo?.VpcId}`}>{p.RequesterVpcInfo?.VpcId}</RLink> route tables, send <code>{p.AccepterVpcInfo?.CidrBlock}</code> to <code>{p.VpcPeeringConnectionId}</code></li>
+                  <li>In <RLink to={`/vpc/route-tables?q=${p.AccepterVpcInfo?.VpcId}`}>{p.AccepterVpcInfo?.VpcId}</RLink> route tables, send <code>{p.RequesterVpcInfo?.CidrBlock}</code> to <code>{p.VpcPeeringConnectionId}</code></li>
+                </ul>
+              </Alert>
+            )}
+            <KV items={[['ID', <Copy text={p.VpcPeeringConnectionId} />], ['Status', <Status s={p.Status?.Code} />], ['Requester', info(p.RequesterVpcInfo)], ['Accepter', info(p.AccepterVpcInfo)], ['Expiration', p.ExpirationTime && new Date(p.ExpirationTime).toLocaleString()]]} />
+          </div>
+        )],
         ['Tags', tagsTable(p.Tags)],
       ]} />}
     />
