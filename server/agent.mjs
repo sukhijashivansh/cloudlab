@@ -5,7 +5,20 @@
 // nginx), which makes ALB practice impossible. Once the proxy is up we replace it with an
 // equivalent iptables DNAT rule (run from a helper container in the instance's network
 // namespace) so metadata keeps working and port 80 is free.
+import fs from 'node:fs';
+import tar from 'tar-stream';
 import { docker, ensureImage } from './docker.mjs';
+
+const guestFile = (name) => fs.readFileSync(new URL(`./guest/${name}`, import.meta.url));
+
+async function putFile(container, dir, name, data, mode = 0o755) {
+  const pack = tar.pack();
+  pack.entry({ name, mode }, data);
+  pack.finalize();
+  const chunks = [];
+  for await (const c of pack) chunks.push(c);
+  await container.putArchive(Buffer.concat(chunks), { path: dir });
+}
 
 const HELPER = 'cloudlab-netns:1';
 
@@ -44,7 +57,8 @@ async function exec(container, cmd) {
 
 export class InstanceAgent {
   constructor() {
-    this.fixed = new Map(); // container id -> StartedAt
+    this.fixed = new Map(); // container id -> StartedAt (metadata fix done)
+    this.guest = new Map(); // container id -> StartedAt (guest setup done)
     this.busy = new Set();
   }
 
@@ -59,13 +73,46 @@ export class InstanceAgent {
       const iid = c.Labels['io.floci.resource-id'];
       if (!iid?.startsWith('i-') || this.busy.has(c.Id)) continue;
       const info = await docker.getContainer(c.Id).inspect();
-      if (this.fixed.get(c.Id) === info.State.StartedAt) continue;
+      const started = info.State.StartedAt;
+      if (this.fixed.get(c.Id) === started && this.guest.get(c.Id) === started) continue;
       this.busy.add(c.Id);
-      this.fix(c.Id, info)
-        .then((ok) => ok && this.fixed.set(c.Id, info.State.StartedAt))
+      (async () => {
+        if (this.guest.get(c.Id) !== started && (await this.setupGuest(c.Id, info))) this.guest.set(c.Id, started);
+        if (this.fixed.get(c.Id) !== started && (await this.fix(c.Id, info))) this.fixed.set(c.Id, started);
+      })()
         .catch((e) => console.error(`[agent] ${iid}:`, e.message))
         .finally(() => this.busy.delete(c.Id));
     }
+  }
+
+  /** Make the container feel like an EC2 host: systemctl works, hostname is ip-a-b-c-d. */
+  async setupGuest(id, info) {
+    const ct = docker.getContainer(id);
+    const iid = info.Config.Labels['io.floci.resource-id'];
+    const vpcNet = Object.entries(info.NetworkSettings.Networks || {}).find(([name]) => name.startsWith('floci-aws-vpc-'));
+    const ip = vpcNet?.[1]?.IPAddress;
+    const host = ip ? `ip-${ip.replace(/\./g, '-')}` : '';
+    // Reaper first, so services started by user data are parented correctly.
+    const arch = /aarch64|arm64/.test((await exec(ct, 'uname -m')).out) ? 'arm64' : 'amd64';
+    await exec(ct, 'mkdir -p /usr/local/sbin /usr/local/bin');
+    await putFile(ct, '/usr/local/sbin', 'cloudlab-init', guestFile(`bin/cloudlab-init-${arch}`));
+    if ((await exec(ct, 'test -S /run/cloudlab-init.sock && /usr/local/sbin/cloudlab-init run true')).code !== 0) {
+      const d = await ct.exec({ Cmd: ['/usr/local/sbin/cloudlab-init', 'daemon'], AttachStdout: false, AttachStderr: false });
+      await d.start({ Detach: true });
+      for (let i = 0; i < 20 && (await exec(ct, 'test -S /run/cloudlab-init.sock')).code !== 0; i++) await new Promise((r) => setTimeout(r, 100));
+    }
+    await putFile(ct, '/usr/local/bin', 'systemctl', guestFile('systemctl.sh'));
+    if ((await exec(ct, 'test -x /usr/sbin/service || test -x /sbin/service')).code === 0) await putFile(ct, '/usr/local/sbin', 'service', guestFile('service.sh'));
+    const script = [
+      ...(host ? [
+        `hostname ${host} 2>/dev/null && echo ${host} > /etc/hostname`,
+        `grep -q ' ${host}$' /etc/hosts || echo '${ip} ${host}.ec2.internal ${host}' >> /etc/hosts`,
+      ] : []),
+    ].join('\n');
+    const r = await exec(ct, script || 'true');
+    if (r.code !== 0) throw new Error(`guest setup failed: ${r.out}`);
+    console.log(`[agent] ${iid}: guest ready (init reaper, systemctl${host ? `, hostname ${host}` : ''})`);
+    return true;
   }
 
   async fix(id, info) {

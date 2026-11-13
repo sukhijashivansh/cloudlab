@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "concurrently -k -n api,web \"node --watch server/index.mjs\" \"vite\"",
     "build": "vite build",
-    "start": "vite build && node server/index.mjs"
+    "start": "vite build && node server/index.mjs",
+    "build:guest": "cd server/guest/init && for a in amd64 arm64; do CGO_ENABLED=0 GOOS=linux GOARCH=$a go build -trimpath -ldflags='-s -w' -o ../bin/cloudlab-init-$a .; done"
   },
   "dependencies": {
     "@aws-sdk/client-ec2": "^3.1168.0",
@@ -18,6 +19,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5",
+    "tar-stream": "^2.2.0",
     "ws": "^8.23.0"
   },
   "devDependencies": {

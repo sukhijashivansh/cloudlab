@@ -56,4 +56,5 @@ aws ec2 describe-instances
 
 - Instances are capped at **t3.small** (2 vCPU, 2 GiB), max 5 per launch.
 - Security groups, NACLs, routing and Network Firewall rules are stored and validated but **not enforced** on traffic.
+- Instances have no systemd, but `systemctl start|stop|restart|status|enable` work (mapped onto the service scripts, with a small reaper so restarts don't hang).
 - `npm run dev` runs with hot reload (UI on `:4601`).
