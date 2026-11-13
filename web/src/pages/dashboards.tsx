@@ -103,14 +103,6 @@ export function Ec2Dashboard() {
             </Container>
             <HealthPanel service="This service" />
           </div>
-          <Container title="Try an end-to-end load balancer">
-            <ol className="steps">
-              <li>Launch two Ubuntu instances in one VPC with user data <code>apt-get update && apt-get install -y nginx && hostname &gt; /var/www/html/index.html && service nginx start</code>.</li>
-              <li>Create an Application Load Balancer with a new target group on port 80 and register both instances.</li>
-              <li>Watch the targets turn <b>Healthy</b>, then open the load balancer's local endpoint and refresh to see round-robin.</li>
-              <li>Stop one instance and watch it drop out of rotation.</li>
-            </ol>
-          </Container>
         </div>
         <div className="dash-col">
           <ZonesPanel />
@@ -151,14 +143,6 @@ export function VpcDashboard() {
             ['Firewall policies', '/vpc/firewall-policies', async () => ((await nfw('ListFirewallPolicies')).FirewallPolicies || []).length],
             ['Firewall rule groups', '/vpc/rule-groups', async () => ((await nfw('ListRuleGroups')).RuleGroups || []).length],
           ]} />
-          <Container title="Practice ideas">
-            <ol className="steps">
-              <li>Use <b>Create VPC → VPC and more</b> to build a 2-AZ VPC with public and private subnets, then open its resource map.</li>
-              <li>Build one by hand: VPC → subnets → internet gateway → route table with <code>0.0.0.0/0 → igw</code> → associate.</li>
-              <li>Peer two VPCs, add routes on both sides, and try overlapping CIDRs to see the error.</li>
-              <li>Tighten a network ACL: deny a port at rule 90, ahead of an allow at rule 100.</li>
-            </ol>
-          </Container>
         </div>
         <div className="dash-col">
           <Container title="Create VPC" desc="Launch a VPC with subnets, gateways and routes in one step.">
