@@ -10,31 +10,15 @@ A local AWS console for practicing VPC and EC2: real instances, real load balanc
 
 ## Get started
 
-**1. Start Floci**
-
-```yaml
-# compose.yaml
-services:
-  floci:
-    image: floci/floci:2.4.0
-    ports: ["127.0.0.1:4566:4566"]
-    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
-```
-
-```sh
-docker compose up -d
-```
-
-**2. Run CloudLab**
-
 ```sh
 git clone https://github.com/Decodx09/cloudlab.git
 cd cloudlab
+docker compose up -d      # local AWS API engine on :4566
 npm install
 npm start
 ```
 
-Open **http://localhost:4600**.
+Open **http://localhost:4600**. The marketing site is a single file: `website/index.html`.
 
 ## Try it
 

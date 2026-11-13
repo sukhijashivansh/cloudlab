@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudLab · Your own AWS, on your laptop.</title>
+  <meta name="description" content="CloudLab is a local AWS console for VPC and EC2. Build networks, launch real instances and send real traffic through load balancers, all on your machine. Nothing in the cloud, nothing billed.">
+  <meta name="theme-color" content="#070809">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CloudLab">
+  <meta property="og:title" content="CloudLab: Your own AWS, on your laptop.">
+  <meta property="og:description" content="A local AWS console for VPC and EC2 practice. Real instances, real load balancers, real APIs. Nothing billed.">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%2300e464'%3E%3Crect x='34' y='24' width='18' height='18'/%3E%3Crect x='56' y='24' width='18' height='18'/%3E%3Crect x='12' y='46' width='18' height='18'/%3E%3Crect x='34' y='46' width='18' height='18'/%3E%3Crect x='56' y='46' width='18' height='18'/%3E%3Crect x='78' y='46' width='18' height='18'/%3E%3Crect x='12' y='68' width='18' height='18'/%3E%3Crect x='34' y='68' width='18' height='18'/%3E%3Crect x='56' y='68' width='18' height='18'/%3E%3Crect x='78' y='68' width='18' height='18'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..700&display=swap" rel="stylesheet">
+  <script>
+    // Scheme before paint, no flash. Dark schemes share neutrals and swap the accent; "white" is the light scheme.
+    (function () {
+      var s = 'green';
+      try { s = localStorage.getItem('cl-scheme') || 'green'; } catch (e) {}
+      document.documentElement.className = s === 'white' ? '' : 'dark ' + s;
+    })();
+  </script>
+  <style>
+    /* ===== Schemes: space-separated RGB channels, flat colours only ===== */
+    :root {
+      --c-base: 255 255 255; --c-surface: 250 250 250; --c-panel: 255 255 255; --c-panel2: 244 244 245;
+      --c-line: 229 229 231; --c-line2: 212 212 216; --c-ink: 17 17 19; --c-muted: 82 82 91; --c-faint: 113 113 122;
+      --c-accent: 10 10 10; --c-accent2: 64 64 64; --c-btn: 10 10 10; --c-btn2: 38 38 38; --c-btnink: 255 255 255;
+      --c-ok: 0 128 47; --c-warn: 133 89 0; --c-bad: 219 0 0;
+    }
+    .dark {
+      --c-base: 7 8 9; --c-surface: 11 12 13; --c-panel: 16 17 19; --c-panel2: 23 25 27;
+      --c-line: 34 37 40; --c-line2: 50 54 58; --c-ink: 232 235 238; --c-muted: 156 161 168; --c-faint: 118 123 130;
+      --c-accent: 0 228 100; --c-accent2: 110 245 160; --c-btn: 0 228 100; --c-btn2: 70 240 140; --c-btnink: 3 18 9;
+      --c-ok: 0 228 100; --c-warn: 251 211 50; --c-bad: 255 114 98;
+    }
+    .dark.blue   { --c-accent: 142 198 250; --c-accent2: 187 221 252; --c-btn: 142 198 250; --c-btn2: 178 216 252; --c-btnink: 5 16 30; }
+    .dark.purple { --c-accent: 162 89 255;  --c-accent2: 196 150 255; --c-btn: 162 89 255;  --c-btn2: 184 128 255; --c-btnink: 255 255 255; }
+    .dark.cyan   { --c-accent: 26 188 254;  --c-accent2: 120 214 255; --c-btn: 26 188 254;  --c-btn2: 90 205 255;  --c-btnink: 2 18 28; }
+    .dark.coral  { --c-accent: 255 114 98;  --c-accent2: 255 165 150; --c-btn: 255 114 98;  --c-btn2: 255 145 130; --c-btnink: 30 8 5; }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+    body {
+      margin: 0; background: rgb(var(--c-base)); color: rgb(var(--c-ink));
+      font-family: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    body, body * { transition: background-color .3s ease, border-color .3s ease, color .3s ease; }
+    ::selection { background: rgb(var(--c-accent)); color: rgb(var(--c-base)); }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, h3 { margin: 0; text-wrap: balance; letter-spacing: -0.02em; }
+    p { margin: 0; text-wrap: pretty; }
+    .mono { font-family: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace; }
+    .accent { color: rgb(var(--c-accent)); }
+    .muted { color: rgb(var(--c-muted)); }
+    .faint { color: rgb(var(--c-faint)); }
+    .w { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem; }
+    .w-sm { max-width: 64rem; }
+    .sr { position: absolute; left: -9999px; }
+    .sr:focus { left: 12px; top: 12px; z-index: 100; padding: 8px 14px; background: rgb(var(--c-accent)); color: rgb(var(--c-base)); font-weight: 600; }
+
+    /* buttons */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 3rem; padding: 0 1.75rem; font-weight: 600; border: 1px solid transparent; cursor: pointer; font-family: inherit; font-size: 1rem; }
+    .btn-p { background: rgb(var(--c-btn)); color: rgb(var(--c-btnink)); }
+    .btn-p:hover { background: rgb(var(--c-btn2)); }
+    .btn-s { border-color: rgb(var(--c-line2)); color: rgb(var(--c-ink)); }
+    .btn-s:hover { border-color: rgb(var(--c-accent)); background: rgb(var(--c-panel2)); }
+    .btn-sm { height: 2.25rem; padding: 0 1rem; font-size: .875rem; }
+
+    /* nav */
+    nav.top { position: fixed; top: 0; width: 100%; z-index: 50; background: rgb(var(--c-base) / .85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid rgb(var(--c-line)); }
+    nav.top .row { position: relative; height: 4rem; display: flex; align-items: center; justify-content: space-between; }
+    .logo { display: flex; align-items: center; gap: .65rem; background: none; border: 0; padding: 0; cursor: pointer; color: rgb(var(--c-ink)); font-family: inherit; }
+    .logo svg { width: 1.75rem; height: 1.75rem; }
+    .logo svg rect { fill: rgb(var(--c-accent)); }
+    .logo b { font-size: 1.125rem; letter-spacing: -0.02em; }
+    .links { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; gap: 2rem; font-size: .875rem; }
+    .links a { color: rgb(var(--c-muted)); font-weight: 500; }
+    .links a:hover, .navr a.txt:hover { color: rgb(var(--c-ink)); }
+    .navr { display: flex; align-items: center; gap: 1rem; }
+    .navr a.txt { font-size: .875rem; font-weight: 500; color: rgb(var(--c-muted)); }
+
+    /* hero */
+    .hero { padding: 10rem 0 5rem; text-align: center; }
+    .hero h1 { font-weight: 800; line-height: 1.08; margin-bottom: 2rem; }
+    .hero h1 .l1 { display: block; font-size: clamp(1.6rem, 5.6vw, 3.75rem); }
+    .hero h1 .l2 { display: block; font-size: clamp(2.1rem, 9vw, 3.75rem); color: rgb(var(--c-accent)); }
+    .checks { list-style: none; padding: 0; margin: 0 auto 2.5rem; width: fit-content; max-width: 100%; text-align: left; display: grid; gap: .65rem; font-size: 1.125rem; color: rgb(var(--c-muted)); }
+    .checks li { display: flex; gap: .75rem; }
+    .ctas { display: flex; justify-content: center; gap: .75rem; flex-wrap: wrap; }
+
+    /* console preview */
+    .frame { margin-top: 5rem; border: 1px solid rgb(var(--c-line2)); background: rgb(var(--c-panel)); text-align: left; overflow: hidden; }
+    .chrome { display: flex; align-items: center; gap: .75rem; padding: 0 1rem; height: 2.75rem; border-bottom: 1px solid rgb(var(--c-line)); background: rgb(var(--c-panel2)); }
+    .dots { display: flex; gap: .375rem; }
+    .dots i { width: .625rem; height: .625rem; border-radius: 50%; background: rgb(var(--c-line2)); display: block; }
+    .url { margin: 0 auto; font-size: 11px; color: rgb(var(--c-faint)); background: rgb(var(--c-base)); border: 1px solid rgb(var(--c-line)); padding: .25rem .75rem; }
+    .live { display: inline-flex; align-items: center; gap: .4rem; font-size: 11px; color: rgb(var(--c-faint)); }
+    .beatdot { width: .5rem; height: .5rem; border-radius: 50%; background: rgb(var(--c-accent)); animation: beat 1.6s ease-in-out infinite; }
+    @keyframes beat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.4); } 30% { transform: scale(1); } 45% { transform: scale(1.2); } }
+    .tabs { display: flex; gap: .25rem; padding: 0 .75rem; border-bottom: 1px solid rgb(var(--c-line)); }
+    .tab { font-family: 'Geist Mono', monospace; font-size: 11px; padding: .8rem .9rem; color: rgb(var(--c-muted)); border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; cursor: pointer; }
+    .tab:hover { color: rgb(var(--c-ink)); }
+    .tab[aria-selected="true"] { color: rgb(var(--c-ink)); border-bottom-color: rgb(var(--c-accent)); }
+    .tab:focus-visible { outline: 1px solid rgb(var(--c-accent)); outline-offset: -2px; }
+    .pane { padding: 0; overflow-x: auto; }
+    .frame { max-width: 100%; }
+    .pane[hidden] { display: none; }
+    .ptop { display: flex; justify-content: space-between; align-items: center; padding: .9rem 1rem; gap: 1rem; flex-wrap: wrap; }
+    .ptop h4 { margin: 0; font-size: .95rem; }
+    .ptop .acts { display: flex; gap: .5rem; }
+    .mini { font-size: 12px; height: 1.9rem; padding: 0 .8rem; display: inline-flex; align-items: center; border: 1px solid rgb(var(--c-line2)); color: rgb(var(--c-ink)); font-weight: 600; }
+    .mini.p { background: rgb(var(--c-btn)); color: rgb(var(--c-btnink)); border-color: rgb(var(--c-btn)); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font-weight: 500; color: rgb(var(--c-faint)); padding: .55rem 1rem; border-bottom: 1px solid rgb(var(--c-line)); white-space: nowrap; font-family: 'Geist Mono', monospace; font-size: 11px; }
+    td { padding: .6rem 1rem; border-bottom: 1px solid rgb(var(--c-line)); white-space: nowrap; color: rgb(var(--c-muted)); }
+    td.n { color: rgb(var(--c-ink)); font-weight: 500; }
+    tr:last-child td { border-bottom: 0; }
+    .st { display: inline-flex; align-items: center; gap: .4rem; }
+    .st::before { content: ''; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
+    .st.ok { color: rgb(var(--c-ok)); } .st.warn { color: rgb(var(--c-warn)); } .st.off { color: rgb(var(--c-faint)); }
+    .split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); border-top: 1px solid rgb(var(--c-line)); }
+    .split > div + div { border-left: 1px solid rgb(var(--c-line)); }
+    .log { font-family: 'Geist Mono', monospace; font-size: 12px; padding: .9rem 1rem; height: 12.5rem; overflow: hidden; color: rgb(var(--c-muted)); }
+    .log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .log .h { color: rgb(var(--c-accent)); }
+    .kv { padding: .9rem 1rem; display: grid; gap: .8rem; font-size: 13px; }
+    .kv .k { font-family: 'Geist Mono', monospace; font-size: 11px; color: rgb(var(--c-faint)); }
+    .map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; padding: 1rem; }
+    .map .col h5 { margin: 0 0 .6rem; font-size: 11px; font-weight: 500; color: rgb(var(--c-faint)); font-family: 'Geist Mono', monospace; padding-bottom: .4rem; border-bottom: 1px solid rgb(var(--c-line)); }
+    .node { border: 1px solid rgb(var(--c-line2)); border-left: 3px solid rgb(var(--c-accent)); padding: .5rem .65rem; margin-bottom: .5rem; font-size: 12.5px; background: rgb(var(--c-panel)); }
+    .node small { display: block; color: rgb(var(--c-faint)); font-size: 11.5px; }
+    .node.dim { border-left-color: rgb(var(--c-line2)); }
+
+    /* platform strip */
+    .strip { border-top: 1px solid rgb(var(--c-line)); border-bottom: 1px solid rgb(var(--c-line)); background: rgb(var(--c-surface)); }
+    .strip .w { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .strip .c { padding: 1.4rem 1.5rem; border-left: 1px solid rgb(var(--c-line)); }
+    .strip .c:first-child { border-left: 0; padding-left: 0; }
+    .strip .k { font-family: 'Geist Mono', monospace; font-size: 11px; color: rgb(var(--c-accent)); margin-bottom: .35rem; letter-spacing: .04em; text-transform: uppercase; }
+    .strip .v { font-size: .925rem; color: rgb(var(--c-muted)); }
+
+    /* sections */
+    section.s { padding: 6rem 0; border-bottom: 1px solid rgb(var(--c-line)); }
+    .eyebrow { font-family: 'Geist Mono', monospace; font-size: .8rem; color: rgb(var(--c-accent)); margin-bottom: 1rem; }
+    .h2 { font-size: clamp(1.6rem, 4vw, 2.25rem); font-weight: 700; line-height: 1.15; margin-bottom: 1rem; }
+    .lede { font-size: 1.075rem; color: rgb(var(--c-muted)); max-width: 40rem; margin-bottom: 2.75rem; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: rgb(var(--c-line)); border: 1px solid rgb(var(--c-line)); }
+    .card { background: rgb(var(--c-panel)); padding: 1.75rem; display: flex; flex-direction: column; gap: .6rem; }
+    .card:hover { background: rgb(var(--c-panel2)); }
+    .card h3 { font-size: 1.1rem; font-weight: 600; }
+    .card p { color: rgb(var(--c-muted)); font-size: .95rem; flex: 1; }
+    .card .cmd { font-family: 'Geist Mono', monospace; font-size: 11.5px; color: rgb(var(--c-faint)); margin-top: .4rem; }
+    .card .cmd b { color: rgb(var(--c-accent)); font-weight: 500; }
+
+    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .step { border-top: 2px solid rgb(var(--c-line2)); padding-top: 1rem; }
+    .step .num { font-family: 'Geist Mono', monospace; color: rgb(var(--c-accent)); font-size: .85rem; margin-bottom: .35rem; }
+    .step h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: .25rem; }
+    .step p { color: rgb(var(--c-muted)); font-size: .925rem; }
+
+    .term { border: 1px solid rgb(var(--c-line2)); background: rgb(var(--c-panel)); }
+    .term .bar { display: flex; justify-content: space-between; align-items: center; padding: 0 1rem; height: 2.5rem; border-bottom: 1px solid rgb(var(--c-line)); background: rgb(var(--c-panel2)); font-family: 'Geist Mono', monospace; font-size: 11px; color: rgb(var(--c-faint)); }
+    .copy { font-family: 'Geist Mono', monospace; font-size: 11px; color: rgb(var(--c-muted)); background: none; border: 1px solid rgb(var(--c-line2)); height: 1.6rem; padding: 0 .6rem; cursor: pointer; }
+    .copy:hover { color: rgb(var(--c-ink)); border-color: rgb(var(--c-accent)); }
+    .term pre { margin: 0; padding: 1.1rem 1.25rem; font-family: 'Geist Mono', monospace; font-size: 13px; line-height: 1.8; overflow-x: auto; color: rgb(var(--c-ink)); }
+    .term .p { color: rgb(var(--c-accent)); user-select: none; }
+    .term .c { color: rgb(var(--c-faint)); }
+    .cursor { display: inline-block; width: .55em; height: 1.1em; vertical-align: -.2em; background: rgb(var(--c-accent)); animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    .list { list-style: none; padding: 0; margin: 0; border-top: 1px solid rgb(var(--c-line)); }
+    .list li { display: flex; gap: .9rem; padding: 1.05rem 0; border-bottom: 1px solid rgb(var(--c-line)); }
+    .list li .mk { font-family: 'Geist Mono', monospace; color: rgb(var(--c-accent)); flex: none; }
+    .list b { display: block; font-weight: 600; margin-bottom: .1rem; }
+    .list span { color: rgb(var(--c-muted)); font-size: .95rem; }
+
+    /* faq */
+    .faq { border-top: 1px solid rgb(var(--c-line)); }
+    details { border-bottom: 1px solid rgb(var(--c-line)); }
+    summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.35rem 0; font-weight: 600; font-size: 1.05rem; }
+    summary::-webkit-details-marker { display: none; }
+    summary:hover { color: rgb(var(--c-accent)); }
+    .plus { font-family: 'Geist Mono', monospace; font-size: 1.25rem; color: rgb(var(--c-faint)); transition: transform .2s ease; }
+    details[open] .plus { transform: rotate(45deg); color: rgb(var(--c-accent)); }
+    details p { color: rgb(var(--c-muted)); padding-bottom: 1.35rem; max-width: 46rem; }
+
+    .final { padding: 7rem 0; text-align: center; }
+    .final h2 { font-size: clamp(1.9rem, 6vw, 3.25rem); font-weight: 800; line-height: 1.08; margin-bottom: 1rem; }
+    .final p { color: rgb(var(--c-muted)); font-size: 1.1rem; margin-bottom: 2.25rem; }
+
+    footer { border-top: 1px solid rgb(var(--c-line)); }
+    footer .w { display: flex; align-items: center; gap: 2rem; padding-top: 1.75rem; padding-bottom: 1.75rem; flex-wrap: wrap; font-size: .875rem; }
+    footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+    footer nav a { color: rgb(var(--c-muted)); }
+    footer nav a:hover { color: rgb(var(--c-ink)); }
+    .grow { flex: 1; }
+
+    /* scroll reveal */
+    .reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease-out, transform .55s ease-out; }
+    .reveal.in { opacity: 1; transform: none; }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: rgb(var(--c-base)); }
+    ::-webkit-scrollbar-thumb { background: rgb(var(--c-line2)); }
+
+    @media (max-width: 900px) {
+      .links, .navr a.txt { display: none; }
+      .grid, .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two { grid-template-columns: minmax(0, 1fr); }
+      .map { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 767px) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .hero { padding: 7.5rem 0 3.5rem; }
+      .frame { margin-top: 3rem; }
+      .hide-sm { display: none; }
+      .split { grid-template-columns: 1fr; }
+      .split > div + div { border-left: 0; border-top: 1px solid rgb(var(--c-line)); }
+      .strip .w { grid-template-columns: 1fr; }
+      .strip .c { border-left: 0; padding: 1rem 0; border-top: 1px solid rgb(var(--c-line)); }
+      .strip .c:first-child { border-top: 0; }
+      .grid, .steps { grid-template-columns: minmax(0, 1fr); }
+      section.s { padding: 4rem 0; }
+      .w { padding: 0 1.25rem; }
+      .checks { font-size: 1rem; }
+    }
+    @media (max-width: 480px) { .hide-xs { display: none; } td, th { padding-left: .7rem; padding-right: .7rem; } }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .beatdot, .cursor { animation: none; }
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="sr" href="#main">Skip to content</a>
+
+  <nav class="top" aria-label="Main">
+    <div class="w row">
+      <button class="logo" type="button" id="logo" aria-label="CloudLab, click to switch colour scheme" title="Switch colour scheme">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <rect x="34" y="24" width="18" height="18"/><rect x="56" y="24" width="18" height="18"/>
+          <rect x="12" y="46" width="18" height="18"/><rect x="34" y="46" width="18" height="18"/><rect x="56" y="46" width="18" height="18"/><rect x="78" y="46" width="18" height="18"/>
+          <rect x="12" y="68" width="18" height="18"/><rect x="34" y="68" width="18" height="18"/><rect x="56" y="68" width="18" height="18"/><rect x="78" y="68" width="18" height="18"/>
+        </svg>
+        <b>CloudLab</b>
+      </button>
+      <div class="links">
+        <a href="#real">What's real</a>
+        <a href="#start">Get started</a>
+        <a href="#console">Console</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="navr">
+        <a class="txt" href="https://github.com/Decodx09/cloudlab">GitHub</a>
+        <a class="btn btn-p btn-sm" href="#start">Get started</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <section class="hero">
+      <div class="w w-sm">
+        <h1><span class="l1">Your own AWS. On your laptop.</span><span class="l2">Nothing billed.</span></h1>
+        <ul class="checks">
+          <li><span class="mono accent">✓</span><span>build VPCs, subnets, routes and gateways</span></li>
+          <li><span class="mono accent">✓</span><span>launch real EC2 instances and open a terminal</span></li>
+          <li><span class="mono accent">✓</span><span>send real traffic through ALB and NLB</span></li>
+        </ul>
+        <div class="ctas">
+          <a class="btn btn-p" href="#start">Get started</a>
+          <a class="btn btn-s" href="#real">What's real</a>
+        </div>
+      </div>
+
+      <div class="w">
+        <div class="frame reveal" role="region" aria-label="Preview of the CloudLab console">
+          <div class="chrome">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="url mono" id="url">localhost:4600/ec2/instances</span>
+            <span class="live mono"><span class="beatdot"></span><span class="hide-sm">local</span></span>
+          </div>
+          <div class="tabs" role="tablist">
+            <button class="tab" role="tab" aria-selected="true" data-tab="inst" data-url="localhost:4600/ec2/instances">Instances</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="lb" data-url="localhost:4600/ec2/load-balancers">Load balancers</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="map" data-url="localhost:4600/vpc/vpcs">VPC resource map</button>
+          </div>
+
+          <div class="pane" id="pane-inst" role="tabpanel">
+            <div class="ptop"><h4>Instances <span class="faint">(4)</span></h4><div class="acts"><span class="mini">Connect</span><span class="mini p">Launch instances</span></div></div>
+            <table>
+              <thead><tr><th>Name</th><th>Instance ID</th><th>State</th><th class="hide-xs">Type</th><th class="hide-sm">VPC</th><th class="hide-sm">Private IPv4</th></tr></thead>
+              <tbody>
+                <tr><td class="n">web-1</td><td class="mono">i-63dd7a6451</td><td><span class="st ok">Running</span></td><td class="hide-xs">t3.micro</td><td class="hide-sm">project-vpc</td><td class="hide-sm mono">10.31.0.10</td></tr>
+                <tr><td class="n">web-2</td><td class="mono">i-924e247660</td><td><span class="st ok">Running</span></td><td class="hide-xs">t3.micro</td><td class="hide-sm">project-vpc</td><td class="hide-sm mono">10.31.0.11</td></tr>
+                <tr><td class="n">worker</td><td class="mono">i-d5da930b0f</td><td id="worker"><span class="st warn">Pending</span></td><td class="hide-xs">t3.small</td><td class="hide-sm">project-vpc</td><td class="hide-sm mono">10.31.16.10</td></tr>
+                <tr><td class="n">bastion</td><td class="mono">i-521a94e470</td><td><span class="st off">Stopped</span></td><td class="hide-xs">t3.nano</td><td class="hide-sm">default</td><td class="hide-sm mono">172.31.16.10</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pane" id="pane-lb" role="tabpanel" hidden>
+            <div class="ptop"><h4>web-alb <span class="faint">· application · active</span></h4><div class="acts"><span class="mini">Manage rules</span><span class="mini p">Create load balancer</span></div></div>
+            <div class="split">
+              <div class="log" id="log" aria-live="off"></div>
+              <div class="kv">
+                <div><div class="k">LOCAL ENDPOINT</div><div class="mono accent">http://localhost:8101</div></div>
+                <div><div class="k">LISTENER</div><div>HTTP:80 → web-tg</div></div>
+                <div><div class="k">TARGETS</div><div><span class="st ok">web-1 healthy</span><br><span class="st ok">web-2 healthy</span></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pane" id="pane-map" role="tabpanel" hidden>
+            <div class="map">
+              <div class="col"><h5>VPC</h5><div class="node">project-vpc<small>10.31.0.0/16</small></div></div>
+              <div class="col"><h5>Subnets (4)</h5>
+                <div class="node">public1-us-east-1a<small>10.31.0.0/20 · 2 instances</small></div>
+                <div class="node">public2-us-east-1b<small>10.31.16.0/20 · 1 instance</small></div>
+                <div class="node dim">private1-us-east-1a<small>10.31.128.0/20</small></div>
+                <div class="node dim">private2-us-east-1b<small>10.31.144.0/20</small></div>
+              </div>
+              <div class="col"><h5>Route tables (3)</h5>
+                <div class="node">rtb-public<small>0.0.0.0/0 → igw</small></div>
+                <div class="node dim">rtb-private1<small>10.31.0.0/16 → local</small></div>
+                <div class="node dim">rtb-private2<small>10.31.0.0/16 → local</small></div>
+              </div>
+              <div class="col"><h5>Connections</h5>
+                <div class="node">project-igw<small>Internet gateway</small></div>
+                <div class="node">vpce-s3<small>Gateway endpoint</small></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="strip">
+      <div class="w">
+        <div class="c"><div class="k">VPC</div><div class="v">VPCs · subnets · route tables · IGW · NAT · peering · endpoints · Elastic IPs</div></div>
+        <div class="c"><div class="k">Security</div><div class="v">Security groups · network ACLs · Network Firewall</div></div>
+        <div class="c"><div class="k">EC2</div><div class="v">Instances · AMIs · EBS · key pairs · ENIs · ALB · NLB · target groups</div></div>
+      </div>
+    </div>
+
+    <section class="s" id="real">
+      <div class="w">
+        <div class="eyebrow">01 / What's real</div>
+        <h2 class="h2">Not a mockup. It actually runs.</h2>
+        <p class="lede">Every click is a real AWS API call on your machine, and the things you create really boot, route and serve.</p>
+        <div class="grid reveal">
+          <div class="card"><h3>Real AWS APIs</h3><p>The console, the aws CLI and Terraform all talk to the same local endpoint and see the same resources.</p><div class="cmd"><b>$</b> aws ec2 describe-instances</div></div>
+          <div class="card"><h3>Real instances</h3><p>Each instance is a Linux machine sized to its type, with a private IP in its VPC, user data and a working systemctl.</p><div class="cmd"><b>$</b> systemctl restart nginx</div></div>
+          <div class="card"><h3>Real load balancing</h3><p>ALB and NLB run inside your VPC with health checks, path and host rules, fixed responses and redirects.</p><div class="cmd"><b>$</b> curl localhost:8101</div></div>
+          <div class="card"><h3>Browser terminal</h3><p>Connect to any running instance from the console. Or SSH in with the key pair you launched with.</p><div class="cmd"><b>root@ip-10-31-0-10</b>:~#</div></div>
+          <div class="card"><h3>Live metrics</h3><p>CPU, memory and network per instance, sampled every few seconds while it runs.</p><div class="cmd">cpu 12.4% · mem 81 MiB</div></div>
+          <div class="card"><h3>Safe limits</h3><p>Instances top out at t3.small (2 vCPU, 2 GiB), five per launch, so your laptop stays usable.</p><div class="cmd">max t3.small · 5 per launch</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="s" id="start">
+      <div class="w">
+        <div class="eyebrow">02 / Get started</div>
+        <h2 class="h2">Running in a minute.</h2>
+        <p class="lede">You need Docker Desktop and Node.js 20 or newer. Everything stays on your machine.</p>
+        <div class="steps reveal">
+          <div class="step"><div class="num">01</div><h3>Clone</h3><p>Get the repo and install its dependencies.</p></div>
+          <div class="step"><div class="num">02</div><h3>Start the engine</h3><p>One container serves the AWS APIs locally.</p></div>
+          <div class="step"><div class="num">03</div><h3>Open the console</h3><p>Go to localhost:4600 and build.</p></div>
+        </div>
+        <div class="term reveal">
+          <div class="bar"><span>~/cloudlab</span><button class="copy" type="button" data-copy="git clone https://github.com/Decodx09/cloudlab.git && cd cloudlab && docker compose up -d && npm install && npm start">copy</button></div>
+<pre><span class="p">$ </span>git clone https://github.com/Decodx09/cloudlab.git && cd cloudlab
+<span class="p">$ </span>docker compose up -d
+<span class="p">$ </span>npm install && npm start
+<span class="c">CloudLab console  → http://localhost:4600</span>
+<span class="p">$ </span><span class="cursor"></span></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="s" id="console">
+      <div class="w">
+        <div class="eyebrow">03 / The console</div>
+        <h2 class="h2">Feels like the real one.</h2>
+        <p class="lede">Familiar layout, faster to get around, and it tells you what's going on.</p>
+        <div class="two reveal">
+          <ul class="list">
+            <li><span class="mk">→</span><div><b>VPC and more</b><span>One wizard builds subnets across zones, gateways, NAT, route tables and an S3 endpoint.</span></div></li>
+            <li><span class="mk">→</span><div><b>Resource map</b><span>See a VPC's subnets, routes and connections at a glance, and accept peering requests right there.</span></div></li>
+            <li><span class="mk">→</span><div><b>Launch wizard</b><span>AMI, instance type, key pair, network, security group, storage and user data on one page.</span></div></li>
+          </ul>
+          <ul class="list">
+            <li><span class="mk">→</span><div><b>Rule editors</b><span>Security groups, network ACLs and routes with every change applied as real API calls.</span></div></li>
+            <li><span class="mk">→</span><div><b>Clean teardown</b><span>Deleting a VPC removes what's inside it, and tells you what has to go first.</span></div></li>
+            <li><span class="mk">→</span><div><b>Search and themes</b><span>Jump anywhere with ⌥S, filter by state, light and dark mode.</span></div></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="s" id="tools">
+      <div class="w">
+        <div class="eyebrow">04 / Your tools</div>
+        <h2 class="h2">Point anything at it.</h2>
+        <p class="lede">Practice infrastructure as code against the same resources you see in the console.</p>
+        <div class="two reveal">
+          <div class="term">
+            <div class="bar"><span>aws cli</span><button class="copy" type="button" data-copy="export AWS_ENDPOINT_URL=http://localhost:4566 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1">copy</button></div>
+<pre><span class="p">$ </span>export AWS_ENDPOINT_URL=http://localhost:4566
+<span class="p">$ </span>export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test
+<span class="p">$ </span>aws ec2 run-instances --image-id ami-ubuntu2404-amd64 \
+    --instance-type t3.micro</pre>
+          </div>
+          <div class="term">
+            <div class="bar"><span>main.tf</span><button class="copy" type="button" data-copy='provider "aws" {
+  region                      = "us-east-1"
+  access_key                  = "test"
+  secret_key                  = "test"
+  skip_credentials_validation = true
+  skip_requesting_account_id  = true
+  endpoints {
+    ec2   = "http://localhost:4566"
+    elbv2 = "http://localhost:4566"
+  }
+}'>copy</button></div>
+<pre>provider <span class="accent">"aws"</span> {
+  region                      = "us-east-1"
+  access_key                  = "test"
+  secret_key                  = "test"
+  skip_credentials_validation = true
+  skip_requesting_account_id  = true
+  endpoints {
+    ec2   = "http://localhost:4566"
+    elbv2 = "http://localhost:4566"
+  }
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="s" id="faq">
+      <div class="w w-sm">
+        <div class="eyebrow">05 / FAQ</div>
+        <h2 class="h2">Straight answers.</h2>
+        <div class="faq" style="margin-top:2.25rem">
+          <details><summary>Does anything reach AWS or cost money?<span class="plus">+</span></summary><p>No. There's no AWS account involved. The APIs, instances and load balancers all run on your machine.</p></details>
+          <details><summary>What can instances run?<span class="plus">+</span></summary><p>Ubuntu, Debian, Amazon Linux, Alpine and more, on x86_64 or arm64. Install packages, run services with systemctl, and serve real traffic.</p></details>
+          <details><summary>How big can instances be?<span class="plus">+</span></summary><p>Up to t3.small (2 vCPU, 2 GiB), five per launch. It keeps the lab fast on a laptop.</p></details>
+          <details><summary>Are security groups and NACLs enforced?<span class="plus">+</span></summary><p>They're created and validated with real AWS rules, but they don't block traffic between instances yet. Routing, NAT and Network Firewall work the same way.</p></details>
+          <details><summary>Can I use Terraform or the AWS CLI?<span class="plus">+</span></summary><p>Yes. Point them at http://localhost:4566 and they see exactly what the console shows.</p></details>
+          <details><summary>What do I need installed?<span class="plus">+</span></summary><p>Docker Desktop and Node.js 20 or newer, on macOS or Linux.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="final">
+      <div class="w">
+        <h2>Build it. Break it.<br><span class="accent">Nobody gets a bill.</span></h2>
+        <p>Your own AWS lab, running in a minute.</p>
+        <div class="ctas">
+          <a class="btn btn-p" href="#start">Get started</a>
+          <a class="btn btn-s" href="https://github.com/Decodx09/cloudlab">View on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="w">
+      <span class="logo" style="cursor:default"><svg viewBox="0 0 100 100" aria-hidden="true" style="width:1.4rem;height:1.4rem"><rect x="34" y="24" width="18" height="18"/><rect x="56" y="24" width="18" height="18"/><rect x="12" y="46" width="18" height="18"/><rect x="34" y="46" width="18" height="18"/><rect x="56" y="46" width="18" height="18"/><rect x="78" y="46" width="18" height="18"/><rect x="12" y="68" width="18" height="18"/><rect x="34" y="68" width="18" height="18"/><rect x="56" y="68" width="18" height="18"/><rect x="78" y="68" width="18" height="18"/></svg><b style="font-size:1rem">CloudLab</b></span>
+      <nav aria-label="Footer">
+        <a href="#real">What's real</a><a href="#start">Get started</a><a href="#console">Console</a><a href="#tools">Your tools</a><a href="#faq">FAQ</a><a href="https://github.com/Decodx09/cloudlab">GitHub</a>
+      </nav>
+      <span class="grow"></span>
+      <span class="faint">© 2026 CloudLab</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Colour schemes: click the logo to cycle, like the console's theme switch.
+      var schemes = ['green', 'blue', 'purple', 'cyan', 'coral', 'white'];
+      document.getElementById('logo').addEventListener('click', function () {
+        var cur = 'green';
+        try { cur = localStorage.getItem('cl-scheme') || 'green'; } catch (e) {}
+        var next = schemes[(schemes.indexOf(cur) + 1) % schemes.length];
+        document.documentElement.className = next === 'white' ? '' : 'dark ' + next;
+        try { localStorage.setItem('cl-scheme', next); } catch (e) {}
+      });
+
+      // Preview tabs
+      var tabs = document.querySelectorAll('.tab');
+      tabs.forEach(function (t) {
+        t.addEventListener('click', function () {
+          tabs.forEach(function (x) { x.setAttribute('aria-selected', x === t ? 'true' : 'false'); document.getElementById('pane-' + x.dataset.tab).hidden = x !== t; });
+          document.getElementById('url').textContent = t.dataset.url;
+        });
+      });
+
+      // The pending instance boots
+      setTimeout(function () { document.getElementById('worker').innerHTML = '<span class="st ok">Running</span>'; }, 2600);
+
+      // Round-robin requests through the load balancer
+      var log = document.getElementById('log'), n = 0, ids = ['i-63dd7a6451', 'i-924e247660'];
+      function hit() {
+        var line = document.createElement('div');
+        var t = new Date().toTimeString().slice(0, 8);
+        line.innerHTML = '<span class="faint">' + t + '</span> GET / <span class="h">200</span> hello from ' + ids[n++ % 2];
+        log.appendChild(line);
+        while (log.children.length > 9) log.removeChild(log.firstChild);
+      }
+      for (var i = 0; i < 6; i++) hit();
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(hit, 1400);
+
+      // Copy buttons
+      document.querySelectorAll('[data-copy]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () { b.textContent = 'copied'; setTimeout(function () { b.textContent = 'copy'; }, 1500); });
+        });
+      });
+
+      // Scroll reveal
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.12 });
+        document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+      } else document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
+    })();
+  </script>
+</body>
+</html>
