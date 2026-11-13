@@ -1,6 +1,6 @@
 # CloudLab
 
-A local AWS console for practicing VPC and EC2: real instances, real load balancers, nothing in the cloud.
+Your own cloud, on your laptop. An AWS-compatible console for practicing VPC and EC2: real instances, real load balancers, nothing billed.
 
 ## Requirements
 
@@ -42,3 +42,7 @@ aws ec2 describe-instances
 - Security groups, NACLs, routing and Network Firewall rules are stored and validated but **not enforced** on traffic.
 - Instances have no systemd, but `systemctl start|stop|restart|status|enable` work (mapped onto the service scripts, with a small reaper so restarts don't hang).
 - `npm run dev` runs with hot reload (UI on `:4601`).
+
+---
+
+AWS, Amazon EC2 and Amazon VPC are trademarks of Amazon.com, Inc. or its affiliates. CloudLab is an independent project and is not affiliated with or endorsed by Amazon.

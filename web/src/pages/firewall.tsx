@@ -15,7 +15,7 @@ export function Firewalls() {
   return (
     <ResourcePage<any>
       title="Firewalls"
-      desc="AWS Network Firewall: managed, stateful network inspection deployed into dedicated firewall subnets."
+      desc="Network Firewall: managed, stateful network inspection deployed into dedicated firewall subnets."
       load={async () => {
         const list = (await nfw('ListFirewalls')).Firewalls || [];
         return Promise.all(list.map((f: any) => nfw('DescribeFirewall', { FirewallArn: f.FirewallArn })));

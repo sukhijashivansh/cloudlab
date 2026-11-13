@@ -120,7 +120,7 @@ export function LoadBalancers() {
             </div>
           )],
           ['Listeners and rules', <Listeners key={l.LoadBalancerArn} lb={l} />],
-          ['Network mapping', <SimpleTable key="n" rows={l.AvailabilityZones || []} cols={[['Zone', (z: any) => z.ZoneName], ['Subnet', (z: any) => <RLink to={`/vpc/subnets?q=${z.SubnetId}`}>{z.SubnetId}</RLink>], ['Addresses', (z: any) => (z.LoadBalancerAddresses || []).map((a: any) => a.IpAddress || a.PrivateIPv4Address).join(', ') || 'Assigned by AWS']]} />],
+          ['Network mapping', <SimpleTable key="n" rows={l.AvailabilityZones || []} cols={[['Zone', (z: any) => z.ZoneName], ['Subnet', (z: any) => <RLink to={`/vpc/subnets?q=${z.SubnetId}`}>{z.SubnetId}</RLink>], ['Addresses', (z: any) => (z.LoadBalancerAddresses || []).map((a: any) => a.IpAddress || a.PrivateIPv4Address).join(', ') || 'Assigned automatically']]} />],
           ['Security', <SimpleTable key="s" rows={l.SecurityGroups || []} cols={[['Security group', (g: string) => <RLink to={`/ec2/security-groups?q=${g}`}>{g}</RLink>]]} empty={l.Type === 'network' ? 'No security groups' : 'None'} />],
         ]} />
       )}

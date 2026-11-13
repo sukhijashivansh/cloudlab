@@ -121,7 +121,7 @@ export function Launch() {
             <label className="field"><span>Name</span><input value={f.name} placeholder="e.g. My Web Server" onChange={(e) => set({ name: e.target.value })} /></label>
           </Container>
 
-          <Container title="Application and OS Images (Amazon Machine Image)">
+          <Container title="Application and OS Images (AMI)">
             <div className="cards">
               {images.slice(0, 12).map((i) => (
                 <button key={i.ImageId} className={`card-opt ${f.image === i.ImageId ? 'on' : ''}`} onClick={() => set({ image: i.ImageId })}>

@@ -264,7 +264,7 @@ function LabStatus() {
   }, []);
   const label = up === null ? 'Connecting…' : up ? 'Local lab' : 'Lab engine offline';
   return (
-    <div className={`lab-status ${up === null ? 'pend' : up ? 'ok' : 'bad'}`} title={up === false ? 'Start the local AWS engine on localhost:4566' : 'Everything runs on this machine'}>
+    <div className={`lab-status ${up === null ? 'pend' : up ? 'ok' : 'bad'}`} title={up === false ? 'Start the local engine: docker compose up -d' : 'Everything runs on this machine'}>
       <span className="dot" />
       <div><b>{label}</b><small>Running on localhost</small></div>
     </div>

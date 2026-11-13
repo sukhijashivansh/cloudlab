@@ -197,7 +197,7 @@ export function ResourceMap({ vpcId }: { vpcId: string }) {
     <div className="rmap">
       <div>
         <div className="colh">VPC</div>
-        <div className="node vpc"><b>{vpcId}</b><small>Your AWS virtual network</small></div>
+        <div className="node vpc"><b>{vpcId}</b><small>Your virtual network</small></div>
       </div>
       <div>
         <div className="colh">Subnets ({d.subnets.length})</div>

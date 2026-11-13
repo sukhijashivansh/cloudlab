@@ -59,7 +59,7 @@ function HealthPanel({ service }: { service: string }) {
         <div><div className="k">Status</div><div className="v">
           {ok === null ? <span className="status pend"><Icon name="spinner" />Checking</span>
             : ok ? <span className="status ok"><Icon name="status-positive" />{service} is operating normally.</span>
-            : <span className="status bad"><Icon name="status-negative" />Can't reach the local AWS engine on localhost:4566.</span>}
+            : <span className="status bad"><Icon name="status-negative" />Can't reach the local engine on localhost:4566.</span>}
         </div></div>
       </div>
     </Container>
@@ -73,7 +73,7 @@ export function Ec2Dashboard() {
       <div className="page-head"><h1>EC2 Dashboard</h1></div>
       <div className="dash">
         <div className="dash-col">
-          <ResourcesPanel title="Resources" desc="You are using the following Amazon EC2 resources in your local lab:" items={[
+          <ResourcesPanel title="Resources" desc="You are using the following EC2 resources in your local lab:" items={[
             ['Instances (running)', '/ec2/instances', async () => (await instancesFlat([{ Name: 'instance-state-name', Values: ['running'] }])).length],
             ['Elastic IPs', '/ec2/eips', count('DescribeAddresses', 'Addresses')],
             ['Instances', '/ec2/instances', async () => (await instancesFlat()).filter((i: any) => i.State?.Name !== 'terminated').length],
@@ -148,7 +148,7 @@ export function VpcDashboard() {
           <Container title="Create VPC" desc="Launch a VPC with subnets, gateways and routes in one step.">
             <button className="btn primary" onClick={() => nav('/vpc/create-vpc')}>Create VPC</button>
           </Container>
-          <HealthPanel service="Amazon VPC" />
+          <HealthPanel service="VPC" />
         </div>
       </div>
     </div>
@@ -205,13 +205,14 @@ export function Home() {
         </Container>
         <LabHealth />
       </div>
-      <Container title="Welcome to CloudLab" desc="A local practice console for core AWS networking and compute.">
+      <Container title="Welcome to CloudLab" desc="An AWS-compatible practice console for networking and compute, running on your machine.">
         <div className="grid3">
-          <div><h3 style={{ fontSize: 16 }}>Real APIs</h3><p className="muted">Every action is a real AWS API call against the local engine, so the console, aws CLI and Terraform share the same state.</p></div>
+          <div><h3 style={{ fontSize: 16 }}>Real APIs</h3><p className="muted">Every action is a real AWS-compatible API call against the local engine, so the console, aws CLI and Terraform share the same state.</p></div>
           <div><h3 style={{ fontSize: 16 }}>Real compute</h3><p className="muted">Instances are containers sized to their type, with a browser terminal and live metrics.</p></div>
           <div><h3 style={{ fontSize: 16 }}>Real traffic</h3><p className="muted">Load balancers run HAProxy inside the VPC with real health checks and routing rules.</p></div>
         </div>
       </Container>
+      <p className="muted" style={{ fontSize: 12, textAlign: 'center' }}>AWS, Amazon EC2 and Amazon VPC are trademarks of Amazon.com, Inc. or its affiliates. CloudLab is an independent project and is not affiliated with or endorsed by Amazon.</p>
     </div>
   );
 }
