@@ -348,8 +348,8 @@ input[type='checkbox'], input[type='radio'] { width: 16px; height: 16px; margin:
 .alert.ok { border-color: var(--ok); background: var(--ok-bg); }
 .confirm-body { margin-bottom: 14px; }
 
-.flashbar { position: fixed; top: 108px; right: 24px; z-index: 90; width: min(560px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 6px; }
-.flash { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px 12px 16px; color: #fff; box-shadow: var(--shadow); font-weight: 600; }
+.flashbar { position: fixed; top: 56px; right: 16px; z-index: 90; width: min(560px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 6px; }
+.flash { display: flex; gap: 10px; align-items: center; padding: 8px 10px 8px 14px; min-height: 40px; color: #fff; box-shadow: var(--shadow); font-weight: 600; }
 .flash span { flex: 1; word-break: break-word; }
 .flash .x { color: #fff; opacity: 0.85; }
 .flash-success { background: #00802f; } .flash-error { background: #db0000; } .flash-info { background: #006ce0; }
@@ -494,3 +494,5 @@ td .sel-btn { min-width: 150px; }
 .sub-h { font-size: 16px; margin: 24px 0 4px; }
 .tbl td { vertical-align: middle; }
 .tbl td .row { flex-wrap: nowrap; }
+
+.facet { width: 230px; flex: none; }

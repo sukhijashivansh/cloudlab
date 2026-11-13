@@ -55,6 +55,7 @@ export function Volumes() {
       title="Volumes"
       load={async () => (await ec2('DescribeVolumes')).Volumes || []}
       rowKey={(v) => v.VolumeId}
+      facet={{ label: 'Volume state', of: (v) => v.State, values: ['available', 'in-use', 'creating', 'deleting'] }}
       cols={[
         { h: 'Name', r: (v) => nameOf(v) || '-' },
         { h: 'Volume ID', r: (v) => <Copy text={v.VolumeId} /> },

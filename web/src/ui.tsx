@@ -546,6 +546,8 @@ export function ResourcePage<T>(p: {
   poll?: number;
   multi?: boolean;
   initialFilter?: string;
+  /** Dropdown filter on one attribute, e.g. instance state. Values listed in this order. */
+  facet?: { label: string; of: (x: T) => string; values: string[] };
 }) {
   const { flash } = useUI();
   const [rows, setRows] = useState<T[] | null>(null);
@@ -572,17 +574,19 @@ export function ResourcePage<T>(p: {
   }, [reload, p.poll]);
 
   const [sort, setSort] = useState<{ i: number; dir: 1 | -1 } | null>(null);
+  const [facetVal, setFacetVal] = useState('');
   const shown = useMemo(() => {
     if (!rows) return [];
     const f = filter.toLowerCase().trim();
     let out = f ? rows.filter((r) => JSON.stringify(r).toLowerCase().includes(f)) : rows;
+    if (p.facet && facetVal) out = out.filter((r) => p.facet!.of(r) === facetVal);
     if (sort) {
       const c = p.cols[sort.i];
       const key = (r: T) => (c.s ? c.s(r) : nodeText(c.r(r)));
       out = [...out].sort((a, b) => key(a).localeCompare(key(b), undefined, { numeric: true }) * sort.dir);
     }
     return out;
-  }, [rows, filter, sort, p.cols]);
+  }, [rows, filter, sort, p.cols, facetVal]);
 
   const selected = (rows || []).filter((r) => sel.includes(p.rowKey(r)));
   const toggle = (k: string) => setSel((s) => (p.multi ? (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]) : s[0] === k ? [] : [k]));
@@ -624,7 +628,23 @@ export function ResourcePage<T>(p: {
             <Icon name="search" />
             <input className="search" placeholder={`Find ${p.title.toLowerCase()}`} value={filter} onChange={(e) => setFilter(e.target.value)} />
           </div>
-          {filter && <span className="muted" style={{ margin: 0 }}>{shown.length} match{shown.length === 1 ? '' : 'es'}</span>}
+          {p.facet && (
+            <div className="facet">
+              <Select value={facetVal} onChange={(e) => setFacetVal(e.target.value)}>
+                <option value="">{`All ${p.facet.label.toLowerCase()}s (${rows?.length ?? 0})`}</option>
+                {p.facet.values.map((v) => {
+                  const n = (rows || []).filter((r) => p.facet!.of(r) === v).length;
+                  return <option key={v} value={v}>{`${v.charAt(0).toUpperCase()}${v.slice(1).replace(/-/g, ' ')} (${n})`}</option>;
+                })}
+              </Select>
+            </div>
+          )}
+          {(filter || facetVal) && (
+            <>
+              <span className="muted" style={{ margin: 0 }}>{shown.length} match{shown.length === 1 ? '' : 'es'}</span>
+              <button className="btn link sm" onClick={() => { setFilter(''); setFacetVal(''); }}>Clear filters</button>
+            </>
+          )}
         </div>
         {err && <div style={{ padding: '0 20px' }}><Alert type="error">{err}</Alert></div>}
         <div className="tbl-wrap">
@@ -649,7 +669,7 @@ export function ResourcePage<T>(p: {
               {rows && shown.length === 0 && (
                 <tr><td colSpan={p.cols.length + 1} className="empty">
                   <b>No {p.title.toLowerCase()}</b>
-                  {filter ? 'Nothing matches the filter.' : `You don't have any ${p.title.toLowerCase()} yet.`}
+                  {filter || facetVal ? 'Nothing matches the filters.' : `You don't have any ${p.title.toLowerCase()} yet.`}
                   {!filter && p.create && <div style={{ marginTop: 12 }}><button className="btn" onClick={() => p.create!.run(reload)}>{p.create.label}</button></div>}
                 </td></tr>
               )}
