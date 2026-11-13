@@ -1,7 +1,8 @@
 import { ec2, instancesFlat, nameOf } from './api';
 import type { Option } from './ui';
 
-const label = (id: string, name: string, extra = '') => `${id}${name ? ` (${name})` : ''}${extra ? ` · ${extra}` : ''}`;
+// "Primary · details": the select shows the part before the first " · " on its own line.
+const label = (id: string, name: string, extra = '') => [name || id, name ? id : '', extra].filter(Boolean).join(' · ');
 
 export const vpcOptions = async (): Promise<Option[]> =>
   ((await ec2('DescribeVpcs')).Vpcs || []).map((v: any) => ({ value: v.VpcId, label: label(v.VpcId, nameOf(v), v.CidrBlock) }));

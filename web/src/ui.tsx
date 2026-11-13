@@ -242,7 +242,7 @@ export function FieldInput({ f, value, onChange }: { f: Field; value: any; onCha
 
 /* ---------------- Select (themed replacement for <select>) ---------------- */
 
-type SelOpt = { value: string; label: string };
+type SelOpt = { value: string; label: string; desc?: string };
 function textOf(n: React.ReactNode): string {
   if (n == null || typeof n === 'boolean') return '';
   if (typeof n === 'string' || typeof n === 'number') return String(n);
@@ -257,8 +257,12 @@ function optionsOf(children: React.ReactNode): SelOpt[] {
       if (!React.isValidElement(ch)) return;
       const p: any = ch.props;
       if (ch.type === 'option') {
-        const label = textOf(p.children).replace(/\s+/g, ' ').trim();
-        out.push({ value: String(p.value ?? label), label });
+        const text = textOf(p.children).replace(/\s+/g, ' ').trim();
+        // Secondary details go on a second line: explicit data-desc, or whatever follows the first " · ".
+        const cut = text.indexOf(' · ');
+        const label = p['data-desc'] || cut < 0 ? text : text.slice(0, cut);
+        const desc = p['data-desc'] || (cut < 0 ? undefined : text.slice(cut + 3));
+        out.push({ value: String(p.value ?? text), label, desc });
       } else walk(p.children);
     });
   walk(children);
@@ -282,7 +286,7 @@ export function Select({ value, onChange, children, className = '', disabled, st
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const searchable = opts.length > 8;
-  const shown = q ? opts.filter((o) => o.label.toLowerCase().includes(q.toLowerCase())) : opts;
+  const shown = q ? opts.filter((o) => `${o.label} ${o.desc || ''}`.toLowerCase().includes(q.toLowerCase())) : opts;
   const current = opts.find((o) => o.value === String(value ?? ''));
 
   const place = useCallback(() => {
@@ -346,7 +350,7 @@ export function Select({ value, onChange, children, className = '', disabled, st
         aria-haspopup="listbox" aria-expanded={open}
         onClick={() => setOpen(!open)} onKeyDown={onKey}
       >
-        <span className={!current || current.value === '' ? 'ph' : ''}>{current?.label || 'Choose…'}</span>
+        <span className={!current || current.value === '' ? 'ph' : ''} title={current?.desc ? `${current.label} · ${current.desc}` : current?.label}>{current?.label || 'Choose…'}</span>
         <Icon name="angle-down" size={14} />
       </button>
       {open && createPortal(
@@ -365,7 +369,10 @@ export function Select({ value, onChange, children, className = '', disabled, st
               onMouseEnter={() => setHl(i)} onMouseDown={(e) => (e.preventDefault(), choose(o))}
             >
               <span className="chk">{o.value === current?.value && <Icon name="status-positive" size={14} />}</span>
-              {o.label}
+              <span className="txt" title={o.desc ? `${o.label} · ${o.desc}` : o.label}>
+                <span className="t">{o.label}</span>
+                {o.desc && <span className="d">{o.desc}</span>}
+              </span>
             </div>
           ))}
         </div>,

@@ -102,7 +102,7 @@ export function CreateLoadBalancer() {
       </Container>
       <Container title="Network mapping" desc={isAlb ? 'Select at least two Availability Zones and one subnet per zone.' : 'Select at least one Availability Zone and one subnet per zone.'}>
         <label className="field"><span>VPC</span>
-          <Select value={f.vpc} onChange={(e) => set({ vpc: e.target.value })}>{vpcs.map((v) => <option key={v.VpcId} value={v.VpcId}>{v.VpcId} {nameOf(v) && `(${nameOf(v)})`} {v.CidrBlock}</option>)}</Select>
+          <Select value={f.vpc} onChange={(e) => set({ vpc: e.target.value })}>{vpcs.map((v) => <option key={v.VpcId} value={v.VpcId} data-desc={[nameOf(v) && v.VpcId, v.CidrBlock, v.IsDefault && 'default'].filter(Boolean).join(' · ')}>{nameOf(v) || v.VpcId}</option>)}</Select>
         </label>
         <div className="field"><span>Mappings ({azs.size} AZ selected)</span>
           <MultiSelect options={subnets.map((s) => ({ value: s.SubnetId, label: `${s.AvailabilityZone} · ${s.SubnetId} ${nameOf(s) && `(${nameOf(s)})`} ${s.CidrBlock}` }))} value={f.subnets} onChange={(v) => set({ subnets: v })} />
@@ -129,7 +129,7 @@ export function CreateLoadBalancer() {
         {f.tgMode === 'existing' ? (
           <Select className="inp" value={f.tg} onChange={(e) => set({ tg: e.target.value })}>
             <option value="">Choose…</option>
-            {tgs.map((t) => <option key={t.TargetGroupArn} value={t.TargetGroupArn}>{t.TargetGroupName} ({t.Protocol}:{t.Port})</option>)}
+            {tgs.map((t) => <option key={t.TargetGroupArn} value={t.TargetGroupArn} data-desc={`${t.Protocol}:${t.Port} · ${t.TargetType}`}>{t.TargetGroupName}</option>)}
           </Select>
         ) : (
           <>

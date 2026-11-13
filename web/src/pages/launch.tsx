@@ -133,7 +133,7 @@ export function Launch() {
             <label className="field" style={{ marginTop: 12 }}>
               <span>Or choose any AMI</span>
               <Select value={f.image} onChange={(e) => set({ image: e.target.value })}>
-                {images.map((i) => <option key={i.ImageId} value={i.ImageId}>{i.Name} ({i.ImageId}, {i.Architecture})</option>)}
+                {images.map((i) => <option key={i.ImageId} value={i.ImageId} data-desc={`${i.ImageId} · ${i.Architecture}`}>{i.Name?.split('/').pop()}</option>)}
               </Select>
             </label>
           </Container>
@@ -168,14 +168,14 @@ export function Launch() {
               <label className="field">
                 <span>VPC</span>
                 <Select value={f.vpc} onChange={(e) => set({ vpc: e.target.value })}>
-                  {vpcs.map((v) => <option key={v.VpcId} value={v.VpcId}>{v.VpcId} {nameOf(v) && `(${nameOf(v)})`} {v.CidrBlock}{v.IsDefault ? ' · default' : ''}</option>)}
+                  {vpcs.map((v) => <option key={v.VpcId} value={v.VpcId} data-desc={[nameOf(v) && v.VpcId, v.CidrBlock, v.IsDefault && 'default'].filter(Boolean).join(' · ')}>{nameOf(v) || v.VpcId}</option>)}
                 </Select>
               </label>
               <label className="field">
                 <span>Subnet</span>
                 <Select value={f.subnet} onChange={(e) => set({ subnet: e.target.value })}>
                   <option value="">No preference</option>
-                  {subnets.map((s) => <option key={s.SubnetId} value={s.SubnetId}>{s.SubnetId} {nameOf(s) && `(${nameOf(s)})`} {s.CidrBlock} · {s.AvailabilityZone}</option>)}
+                  {subnets.map((s) => <option key={s.SubnetId} value={s.SubnetId} data-desc={[nameOf(s) && s.SubnetId, s.CidrBlock, s.AvailabilityZone].filter(Boolean).join(' · ')}>{nameOf(s) || s.SubnetId}</option>)}
                 </Select>
               </label>
             </div>
@@ -221,7 +221,7 @@ export function Launch() {
         <div className="summary">
           <Container title="Summary">
             <label className="field"><span>Number of instances</span><input type="number" min={1} max={5} value={f.count} onChange={(e) => set({ count: Math.max(1, Math.min(5, Number(e.target.value))) })} /></label>
-            <p><b>Software Image (AMI)</b><br /><span className="muted">{image?.Name || '-'}</span></p>
+            <p><b>Software Image (AMI)</b><br /><span className="muted" title={image?.Name}>{image?.Name?.split('/').pop() || '-'}</span></p>
             <p><b>Virtual server type</b><br /><span className="muted">{f.type}{type ? ` · ${type.VCpuInfo?.DefaultVCpus} vCPU · ${(type.MemoryInfo?.SizeInMiB / 1024).toFixed(1)} GiB` : ''}</span></p>
             <p><b>Firewall</b><br /><span className="muted">{f.sgMode === 'new' ? `New: ${f.sgName}` : f.sgIds.join(', ') || 'VPC default'}</span></p>
             <p><b>Storage</b><br /><span className="muted">{f.size} GiB {f.volType}</span></p>
