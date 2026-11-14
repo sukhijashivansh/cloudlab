@@ -7,8 +7,11 @@ import { WebSocketServer } from 'ws';
 import * as EC2 from '@aws-sdk/client-ec2';
 import * as ELB from '@aws-sdk/client-elastic-load-balancing-v2';
 import * as NFW from '@aws-sdk/client-network-firewall';
+import * as RDS from '@aws-sdk/client-rds';
+import * as DOCDB from '@aws-sdk/client-docdb';
 import { docker, findInstanceContainer } from './docker.mjs';
 import { LbPlane } from './lbplane.mjs';
+import { DbPlane } from './dbplane.mjs';
 import { InstanceAgent } from './agent.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,12 +24,25 @@ const services = {
   ec2: { client: new EC2.EC2Client(cfg), mod: EC2 },
   elbv2: { client: new ELB.ElasticLoadBalancingV2Client(cfg), mod: ELB },
   'network-firewall': { client: new NFW.NetworkFirewallClient(cfg), mod: NFW },
+  rds: { client: new RDS.RDSClient(cfg), mod: RDS },
+  docdb: { client: new DOCDB.DocDBClient(cfg), mod: DOCDB },
 };
 
 // Practice guard-rail: nothing bigger than t3.small (2 vCPU / 2 GiB).
 export const ALLOWED_TYPES = ['t2.nano', 't2.micro', 't2.small', 't3.nano', 't3.micro', 't3.small', 't3a.nano', 't4g.micro', 't4g.small'];
 
+// Databases: small classes only, and storage capped like EBS volumes.
+export const ALLOWED_DB_CLASSES = ['db.t3.micro', 'db.t3.small', 'db.t3.medium', 'db.t4g.micro', 'db.t4g.small', 'db.t4g.medium'];
+
+function guardDb(input) {
+  if (input.DBInstanceClass && !ALLOWED_DB_CLASSES.includes(input.DBInstanceClass)) {
+    throw Object.assign(new Error(`Instance class ${input.DBInstanceClass} exceeds the lab limit (max db.t3.medium).`), { name: 'LabLimit' });
+  }
+  if (input.AllocatedStorage > 30) throw Object.assign(new Error('Lab limit: database storage up to 30 GiB.'), { name: 'LabLimit' });
+}
+
 function guard(service, op, input) {
+  if (service === 'rds' || service === 'docdb') return guardDb(input);
   if (service !== 'ec2') return;
   if (op === 'RunInstances') {
     const t = input.InstanceType || 't3.micro';
@@ -52,6 +68,7 @@ export async function call(service, op, input = {}) {
 const STATE_DIR = process.env.CLOUDLAB_STATE_DIR || path.join(ROOT, '.state');
 fs.mkdirSync(STATE_DIR, { recursive: true });
 const lbPlane = new LbPlane({ call, stateDir: STATE_DIR, engine: ENDPOINT });
+const dbPlane = new DbPlane({ stateDir: STATE_DIR, engine: ENDPOINT });
 
 const app = express();
 app.use(express.json({ limit: '2mb' }));
@@ -60,16 +77,18 @@ app.post('/api/call', async (req, res) => {
   const { service, op, input } = req.body || {};
   try {
     const out = await call(service, op, input);
-    if (!/^(Describe|List|Get)/.test(op)) lbPlane.kick();
+    if (!/^(Describe|List|Get)/.test(op)) (service === 'rds' || service === 'docdb' ? dbPlane : lbPlane).kick();
     res.json(out);
   } catch (e) {
     res.status(400).json({ error: e.name || 'Error', message: e.message });
   }
 });
 
-app.get('/api/meta', (_req, res) => res.json({ region: REGION, endpoint: ENDPOINT, allowedTypes: ALLOWED_TYPES }));
+app.get('/api/meta', (_req, res) => res.json({ region: REGION, endpoint: ENDPOINT, allowedTypes: ALLOWED_TYPES, allowedDbClasses: ALLOWED_DB_CLASSES }));
 
 app.get('/api/lb-plane', (_req, res) => res.json(lbPlane.snapshot()));
+
+app.get('/api/db-plane', (_req, res) => res.json(dbPlane.snapshot()));
 
 app.get('/api/instance-stats/:id', async (req, res) => {
   try {
@@ -164,8 +183,9 @@ wss.on('connection', async (ws, req) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`CloudLab console  → http://localhost:${PORT}`);
+  console.log(`PocketCloud console  → http://localhost:${PORT}`);
   console.log(`AWS API engine    → ${ENDPOINT}`);
   lbPlane.start();
+  dbPlane.start();
   new InstanceAgent().start();
 });

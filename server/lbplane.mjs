@@ -25,7 +25,7 @@ function matcherRe(code = '200') {
 export class LbPlane {
   constructor({ call, stateDir, engine }) {
     this.call = call;
-    // Load balancer containers are tagged with their engine so two CloudLab servers on one
+    // Load balancer containers are tagged with their engine so two PocketCloud servers on one
     // machine never adopt or delete each other's.
     this.engine = engine;
     this.dir = stateDir;

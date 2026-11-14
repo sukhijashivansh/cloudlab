@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
-  <title>CloudLab</title>
+  <title>PocketCloud</title>
   <style>
     :root { --base: 7 8 9; --panel: 16 17 19; --panel2: 23 25 27; --line: 34 37 40; --line2: 50 54 58; --ink: 232 235 238; --muted: 156 161 168; --faint: 118 123 130; --accent: 0 228 100; --btnink: 3 18 9; --bad: 255 114 98; }
     * { box-sizing: border-box; }
@@ -55,7 +55,7 @@
 <body>
   <div class="box">
     <svg viewBox="0 0 100 100" class="logo spin" id="logo" aria-hidden="true"><circle cx="50" cy="50" r="15"/><circle cx="50" cy="15" r="10.5"/><circle cx="80.3" cy="32.5" r="10.5"/><circle cx="80.3" cy="67.5" r="10.5"/><circle cx="50" cy="85" r="10.5"/><circle cx="19.7" cy="67.5" r="10.5"/><circle cx="19.7" cy="32.5" r="10.5"/></svg>
-    <h1>CloudLab</h1>
+    <h1>PocketCloud</h1>
     <p class="tag">Your own cloud, on your laptop.</p>
 
     <div id="progress">
@@ -68,17 +68,17 @@
     </div>
 
     <div class="card" id="activate" hidden>
-      <h2>Activate CloudLab</h2>
+      <h2>Activate PocketCloud</h2>
       <p id="act-reason">Paste the license key from your purchase email.</p>
       <input class="key" id="key" placeholder="License key" spellcheck="false" autocomplete="off">
-      <div class="row"><button class="p" id="act-btn">Activate</button><button id="buy">Buy CloudLab · ₹499</button></div>
+      <div class="row"><button class="p" id="act-btn">Activate</button><button id="buy">Buy PocketCloud · ₹499</button></div>
       <p class="err" id="act-err" hidden style="margin-top:12px"></p>
-      <p class="fine">One-time purchase, yours forever. One key works on up to 3 Macs.</p>
+      <p class="fine">One-time purchase, yours forever. One key works on up to 3 computers.</p>
     </div>
 
     <div class="card" id="consent" hidden>
-      <h2>Allow CloudLab to use <span id="rt">Docker</span>?</h2>
-      <p>CloudLab runs your instances, load balancers and its engine as containers on this Mac.</p>
+      <h2>Allow PocketCloud to use <span id="rt">Docker</span>?</h2>
+      <p>PocketCloud runs your instances, load balancers and its engine as containers on this computer.</p>
       <ul>
         <li>It only creates and manages containers, networks and volumes named <code>cloudlab-*</code>.</li>
         <li>Everything stays on this machine. Nothing is sent anywhere.</li>
@@ -88,10 +88,10 @@
     </div>
 
     <div class="card" id="missing" hidden>
-      <h2>CloudLab needs a container runtime</h2>
+      <h2>PocketCloud needs a container runtime</h2>
       <p>Install one of these (free for personal use), open it, then try again.</p>
       <div class="row" style="margin-bottom:12px">
-        <button class="p" data-url="https://orbstack.dev/download">Get OrbStack</button>
+        <button class="p" id="orbstack" data-url="https://orbstack.dev/download">Get OrbStack</button>
         <button data-url="https://www.docker.com/products/docker-desktop/">Get Docker Desktop</button>
       </div>
       <div class="row"><button id="retry1">I've installed it, try again</button></div>
@@ -112,11 +112,13 @@
       var at = order.indexOf(step);
       order.forEach(function (s, i) { $('s-' + s).className = i < at ? 'done' : i === at ? 'now' : ''; });
     }
+    // OrbStack is macOS-only; on Windows, Docker Desktop is the one to get.
+    if (window.cloudlab.platform === 'win32') { $('orbstack').remove(); document.querySelector('#missing [data-url*="docker.com"]').className = 'p'; }
     window.cloudlab.onState(function (s) {
       if (s.step === 'activate') {
         $('act-reason').textContent = {
           invalid: 'This license is no longer valid (it may have been refunded). Enter a new key.',
-          offline: 'CloudLab checks your license once a month. Connect to the internet, then reopen CloudLab or activate again.',
+          offline: 'PocketCloud checks your license once a month. Connect to the internet, then reopen PocketCloud or activate again.',
         }[s.reason] || 'Paste the license key from your purchase email.';
         show('activate');
         return $('key').focus();

@@ -1,14 +1,7 @@
 import React from 'react';
 
-type Family = 'compute' | 'network' | 'security' | 'storage';
-const GRADIENT: Record<Family, [string, string]> = {
-  compute: ['#c8511b', '#ff9900'],
-  network: ['#4d27a8', '#a166ff'],
-  security: ['#bd0816', '#ff5252'],
-  storage: ['#1b660f', '#6cae3e'],
-};
-
-const s = { fill: 'none', stroke: '#fff', strokeWidth: 1.5, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+type Family = 'compute' | 'network' | 'security' | 'storage' | 'database';
+const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
 const GLYPH: Record<string, React.ReactNode> = {
   ec2: <><rect x="9" y="9" width="10" height="10" {...s} /><rect x="12" y="12" width="4" height="4" {...s} /><path d="M11.5 6v3M14 6v3M16.5 6v3M11.5 19v3M14 19v3M16.5 19v3M6 11.5h3M6 14h3M6 16.5h3M19 11.5h3M19 14h3M19 16.5h3" {...s} /></>,
@@ -35,27 +28,28 @@ const GLYPH: Record<string, React.ReactNode> = {
   key: <><circle cx="10" cy="14" r="4" {...s} /><path d="M14 14h8M19 14v3M22 14v2" {...s} /></>,
   eni: <><rect x="6" y="9" width="16" height="10" {...s} /><path d="M9 19v3M13 19v3M17 19v3M10 13h8" {...s} /></>,
   elb: <><circle cx="14" cy="8" r="2.5" {...s} /><circle cx="8" cy="20" r="2.5" {...s} /><circle cx="20" cy="20" r="2.5" {...s} /><path d="M13 10.5 9 17.5M15 10.5l4 7" {...s} /></>,
-  tg: <><circle cx="14" cy="14" r="8" {...s} /><circle cx="14" cy="14" r="4.5" {...s} /><circle cx="14" cy="14" r="1.2" fill="#fff" /></>,
+  rds: <><ellipse cx="14" cy="8" rx="7" ry="2.5" {...s} /><path d="M7 8v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V8M7 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5M7 16c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5" {...s} /></>,
+  dbinst: <><rect x="6" y="7" width="16" height="14" {...s} /><ellipse cx="14" cy="11.5" rx="4" ry="1.5" {...s} /><path d="M10 11.5v5c0 .8 1.8 1.5 4 1.5s4-.7 4-1.5v-5" {...s} /></>,
+  docdb: <><path d="M8 6h8l4 4v12H8z" {...s} /><path d="M16 6v4h4M11 13.5c0-.8.6-1.5 1.5-1.5M11 13.5v1.2l-.8.8.8.8v1.2c0 .8.6 1.5 1.5 1.5M17 13.5c0-.8-.6-1.5-1.5-1.5M17 13.5v1.2l.8.8-.8.8v1.2c0 .8-.6 1.5-1.5 1.5" {...s} /></>,
+  cluster: <><ellipse cx="14" cy="7.5" rx="4" ry="1.5" {...s} /><path d="M10 7.5v3c0 .8 1.8 1.5 4 1.5s4-.7 4-1.5v-3" {...s} /><ellipse cx="8.5" cy="16.5" rx="3.5" ry="1.3" {...s} /><path d="M5 16.5v3c0 .7 1.6 1.3 3.5 1.3s3.5-.6 3.5-1.3v-3" {...s} /><ellipse cx="19.5" cy="16.5" rx="3.5" ry="1.3" {...s} /><path d="M16 16.5v3c0 .7 1.6 1.3 3.5 1.3s3.5-.6 3.5-1.3v-3" {...s} /></>,
+  dbsnap: <><ellipse cx="12" cy="8.5" rx="5.5" ry="2" {...s} /><path d="M6.5 8.5v9c0 1.1 2.5 2 5.5 2M17.5 8.5v3" {...s} /><circle cx="18.5" cy="18.5" r="3.5" {...s} /><path d="M18.5 16.8v1.7l1.1 1.1" {...s} /></>,
+  subnetgrp: <><rect x="5" y="7" width="8" height="14" {...s} /><rect x="15" y="7" width="8" height="14" {...s} /><path d="M9 11v6M19 11v6" {...s} /></>,
+  paramgrp: <><path d="M7 9h14M7 14h14M7 19h14" {...s} /><circle cx="11" cy="9" r="1.8" {...s} /><circle cx="17" cy="14" r="1.8" {...s} /><circle cx="10" cy="19" r="1.8" {...s} /></>,
+  tg: <><circle cx="14" cy="14" r="8" {...s} /><circle cx="14" cy="14" r="4.5" {...s} /><circle cx="14" cy="14" r="1.2" fill="currentColor" /></>,
 };
 
 export function ResIcon({ glyph, family, size = 32 }: { glyph: string; family: Family; size?: number }) {
-  const [a, b] = GRADIENT[family];
-  const id = `g-${family}`;
+  // Tinted tile with a family-colored line glyph; colors live in styles.css (.res-icon.fam-*) so they follow the theme.
   return (
-    <svg width={size} height={size} viewBox="0 0 28 28" style={{ flex: 'none', display: 'block' }} aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor={a} />
-          <stop offset="1" stopColor={b} />
-        </linearGradient>
-      </defs>
-      <rect width="28" height="28" fill={`url(#${id})`} />
+    <svg className={`res-icon fam-${family}`} width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
+      <rect width="28" height="28" rx="7" fill="currentColor" fillOpacity="0.12" />
+      <rect x="0.5" y="0.5" width="27" height="27" rx="6.5" fill="none" stroke="currentColor" strokeOpacity="0.22" />
       {GLYPH[glyph]}
     </svg>
   );
 }
 
-export type CatalogItem = { label: string; to: string; glyph: string; family: Family; svc: 'EC2' | 'VPC'; desc: string };
+export type CatalogItem = { label: string; to: string; glyph: string; family: Family; svc: 'EC2' | 'VPC' | 'RDS' | 'DocumentDB'; desc: string };
 
 export const CATALOG: CatalogItem[] = [
   { label: 'EC2', to: '/ec2', glyph: 'ec2', family: 'compute', svc: 'EC2', desc: 'Virtual servers in the cloud' },
@@ -85,10 +79,18 @@ export const CATALOG: CatalogItem[] = [
   { label: 'Network Firewall', to: '/vpc/firewalls', glyph: 'fw', family: 'security', svc: 'VPC', desc: 'Managed network inspection' },
   { label: 'Firewall Policies', to: '/vpc/firewall-policies', glyph: 'fwpolicy', family: 'security', svc: 'VPC', desc: 'Rule group ordering' },
   { label: 'Firewall Rule Groups', to: '/vpc/rule-groups', glyph: 'rules', family: 'security', svc: 'VPC', desc: 'Suricata, domain, 5-tuple' },
+  { label: 'RDS', to: '/rds', glyph: 'rds', family: 'database', svc: 'RDS', desc: 'Managed relational databases' },
+  { label: 'Databases', to: '/rds/databases', glyph: 'dbinst', family: 'database', svc: 'RDS', desc: 'PostgreSQL, MySQL and MariaDB' },
+  { label: 'DB Snapshots', to: '/rds/snapshots', glyph: 'dbsnap', family: 'database', svc: 'RDS', desc: 'Backups you can restore' },
+  { label: 'DB Subnet Groups', to: '/rds/subnet-groups', glyph: 'subnetgrp', family: 'database', svc: 'RDS', desc: 'Subnets a database can use' },
+  { label: 'Parameter Groups', to: '/rds/parameter-groups', glyph: 'paramgrp', family: 'database', svc: 'RDS', desc: 'Engine configuration' },
+  { label: 'DocumentDB', to: '/docdb', glyph: 'docdb', family: 'database', svc: 'DocumentDB', desc: 'MongoDB-compatible document database' },
+  { label: 'Clusters', to: '/docdb/clusters', glyph: 'cluster', family: 'database', svc: 'DocumentDB', desc: 'MongoDB-compatible clusters' },
+  { label: 'Cluster Instances', to: '/docdb/instances', glyph: 'dbinst', family: 'database', svc: 'DocumentDB', desc: 'Compute in a cluster' },
 ];
 
 /** Paths that are aliases of a catalog entry (same page under the other service). */
-const ALIAS: Record<string, string> = { '/ec2/security-groups': '/vpc/security-groups', '/ec2/eips': '/vpc/eips', '/ec2/launch': '/ec2/instances', '/ec2/create-lb': '/ec2/load-balancers', '/vpc/create-vpc': '/vpc/vpcs' };
+const ALIAS: Record<string, string> = { '/ec2/security-groups': '/vpc/security-groups', '/ec2/eips': '/vpc/eips', '/ec2/launch': '/ec2/instances', '/ec2/create-lb': '/ec2/load-balancers', '/vpc/create-vpc': '/vpc/vpcs', '/rds/create': '/rds/databases', '/docdb/create': '/docdb/clusters' };
 
 export const catalogFor = (path: string) => {
   const p = path.startsWith('/ec2/connect/') ? '/ec2/instances' : ALIAS[path] || path;

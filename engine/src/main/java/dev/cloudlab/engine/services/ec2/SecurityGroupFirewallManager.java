@@ -45,6 +45,19 @@ public class SecurityGroupFirewallManager {
     private final EmulatorConfig config;
     private final EmbeddedDnsServer embeddedDnsServer;
     private final Map<String, ProtectedEndpoint> endpoints = new HashMap<>();
+    private volatile NaclResolver naclResolver;
+    private volatile FirewallResolver firewallResolver;
+    private final Map<String, String> bridgeCidrs = new HashMap<>();
+
+    /** Finds the subnet and network ACL an endpoint sits behind, for NACL enforcement. */
+    public interface NaclResolver {
+        Optional<NetworkAclNftCompiler.Policy> resolve(SecurityGroupNftCompiler.Endpoint endpoint);
+    }
+
+    /** Finds the routes and Network Firewalls in front of an endpoint, for firewall enforcement. */
+    public interface FirewallResolver {
+        Optional<NetworkFirewallNftCompiler.Policy> resolve(SecurityGroupNftCompiler.Endpoint endpoint);
+    }
 
     @Inject
     public SecurityGroupFirewallManager(DockerClient dockerClient, ContainerBuilder containerBuilder,
@@ -59,6 +72,14 @@ public class SecurityGroupFirewallManager {
 
     public boolean enabled() {
         return config.network().securityGroupEnforcement().enabled();
+    }
+
+    public void setNaclResolver(NaclResolver resolver) {
+        this.naclResolver = resolver;
+    }
+
+    public void setFirewallResolver(FirewallResolver resolver) {
+        this.firewallResolver = resolver;
     }
 
     @PostConstruct
@@ -194,6 +215,7 @@ public class SecurityGroupFirewallManager {
     public synchronized void unregister(String eniId) {
         ProtectedEndpoint removed = endpoints.remove(eniId);
         if (removed != null) {
+            bridgeCidrs.remove(removed.helperId());
             lifecycleManager.removeIfExists(removed.helperId());
             reconcileAll();
         }
@@ -240,6 +262,12 @@ public class SecurityGroupFirewallManager {
             try {
                 String rules = SecurityGroupNftCompiler.compile(protectedEndpoint.endpoint(), peers,
                         protectedEndpoint.prefixLists(), vpcResolvers);
+                // One nft file, so the NACL, firewall and security-group tables change together.
+                rules += NetworkAclNftCompiler.compile(protectedEndpoint.endpoint(),
+                        naclPolicy(protectedEndpoint.endpoint()), peers, vpcResolvers);
+                rules += NetworkFirewallNftCompiler.compile(protectedEndpoint.endpoint(),
+                        firewallPolicy(protectedEndpoint.endpoint()), peers, vpcResolvers,
+                        bridgeCidr(protectedEndpoint.helperId()));
                 apply(protectedEndpoint.helperId(), rules);
             } catch (RuntimeException e) {
                 endpoints.values().forEach(endpoint -> quarantine(endpoint.helperId()));
@@ -269,6 +297,55 @@ public class SecurityGroupFirewallManager {
                     Map.copyOf(prefixLists)));
         }
         reconcileAll();
+    }
+
+    private NetworkFirewallNftCompiler.Policy firewallPolicy(SecurityGroupNftCompiler.Endpoint endpoint) {
+        FirewallResolver resolver = firewallResolver;
+        if (resolver == null) {
+            return null;
+        }
+        try {
+            return resolver.resolve(endpoint).orElse(null);
+        } catch (RuntimeException e) {
+            LOG.warnv("Could not resolve the network firewall for {0}: {1}", endpoint.eniId(), e.getMessage());
+            return null;
+        }
+    }
+
+    /** The Docker network a helper sits on, as a CIDR, so firewall routes can leave it alone. */
+    private String bridgeCidr(String helperId) {
+        return bridgeCidrs.computeIfAbsent(helperId, id -> {
+            try {
+                return dockerClient.inspectContainerCmd(id).exec().getNetworkSettings().getNetworks().values().stream()
+                        .filter(n -> n.getIpAddress() != null && !n.getIpAddress().isBlank() && n.getIpPrefixLen() != null)
+                        .map(n -> {
+                            long ip = 0;
+                            for (String octet : n.getIpAddress().split("\\.")) {
+                                ip = (ip << 8) | Integer.parseInt(octet);
+                            }
+                            int len = n.getIpPrefixLen();
+                            long net = len == 0 ? 0 : ip & (0xFFFFFFFFL << (32 - len)) & 0xFFFFFFFFL;
+                            return (net >> 24 & 255) + "." + (net >> 16 & 255) + "." + (net >> 8 & 255) + "."
+                                    + (net & 255) + "/" + len;
+                        })
+                        .findFirst().orElse(null);
+            } catch (RuntimeException e) {
+                return null;
+            }
+        });
+    }
+
+    private NetworkAclNftCompiler.Policy naclPolicy(SecurityGroupNftCompiler.Endpoint endpoint) {
+        NaclResolver resolver = naclResolver;
+        if (resolver == null) {
+            return null;
+        }
+        try {
+            return resolver.resolve(endpoint).orElse(null);
+        } catch (RuntimeException e) {
+            LOG.warnv("Could not resolve the network ACL for {0}: {1}", endpoint.eniId(), e.getMessage());
+            return null;
+        }
     }
 
     /**

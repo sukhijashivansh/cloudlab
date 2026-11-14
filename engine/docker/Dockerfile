@@ -1,5 +1,6 @@
-# Stage 1: Build
-FROM eclipse-temurin:25-jdk-noble AS build
+# Stage 1: Build. Java bytecode runs anywhere, so compile natively even when the image targets
+# another architecture; only the runtime stage is per-platform.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk-noble AS build
 WORKDIR /build
 
 RUN apt-get update && apt-get install -y maven && rm -rf /var/lib/apt/lists/*

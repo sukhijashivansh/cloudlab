@@ -13,9 +13,11 @@ import dev.cloudlab.engine.core.storage.StorageFactory;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.StreamSupport;
@@ -502,6 +504,43 @@ public class NetworkFirewallService {
         ObjectNode firewall = require(firewalls, arn, name, "Firewall", "FirewallArn", "FirewallName");
         loggingConfigurations.delete(firewall.path("FirewallArn").asText());
         return objectMapper.createObjectNode();
+    }
+
+    /** The firewall owning this endpoint, with its policy and rule groups resolved, for enforcement. */
+    public synchronized Optional<FirewallInspection> inspectionForEndpoint(String endpointId) {
+        for (ObjectNode firewall : firewalls.scan(key -> true)) {
+            String[] arn = firewall.path("FirewallArn").asText("").split(":");
+            if (arn.length < 4) {
+                continue;
+            }
+            boolean owns = false;
+            for (JsonNode state : firewallResponse(firewall, arn[3]).path("FirewallStatus").path("SyncStates")) {
+                owns |= endpointId.equals(state.path("Attachment").path("EndpointId").asText(null));
+            }
+            if (!owns) {
+                continue;
+            }
+            JsonNode policy = firewallPolicies.get(firewall.path("FirewallPolicyArn").asText(""))
+                    .map(stored -> stored.path("FirewallPolicy")).orElse(null);
+            if (policy == null || policy.isMissingNode()) {
+                return Optional.empty();
+            }
+            return Optional.of(new FirewallInspection(endpointId, firewall.path("VpcId").asText(null), policy,
+                    ruleGroupRefs(policy.path("StatelessRuleGroupReferences")),
+                    ruleGroupRefs(policy.path("StatefulRuleGroupReferences"))));
+        }
+        return Optional.empty();
+    }
+
+    private List<FirewallInspection.RuleGroupRef> ruleGroupRefs(JsonNode references) {
+        List<FirewallInspection.RuleGroupRef> refs = new ArrayList<>();
+        for (JsonNode reference : references) {
+            ruleGroups.get(reference.path("ResourceArn").asText("")).map(stored -> stored.path("RuleGroup"))
+                    .filter(group -> !group.isMissingNode())
+                    .ifPresent(group -> refs.add(new FirewallInspection.RuleGroupRef(
+                            reference.path("Priority").asInt(0), group)));
+        }
+        return refs;
     }
 
     public ObjectNode findFirewall(String arn) {

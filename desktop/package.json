@@ -1,7 +1,7 @@
 {
   "name": "cloudlab-desktop",
-  "productName": "CloudLab",
-  "version": "1.0.1",
+  "productName": "PocketCloud",
+  "version": "1.1.0",
   "description": "Your own cloud, on your laptop.",
   "private": true,
   "type": "module",
@@ -9,12 +9,16 @@
   "scripts": {
     "prepare-app": "node scripts/prepare.mjs",
     "start": "npm run prepare-app && electron .",
-    "dist": "npm run prepare-app && electron-builder --mac --arm64"
+    "dist": "npm run prepare-app && electron-builder --mac --arm64 && electron-builder --win --x64 -c.npmRebuild=false",
+    "dist:mac": "npm run prepare-app && electron-builder --mac --arm64",
+    "dist:win": "npm run prepare-app && electron-builder --win --x64 -c.npmRebuild=false"
   },
   "dependencies": {
     "@aws-sdk/client-ec2": "^3.0.0",
     "@aws-sdk/client-elastic-load-balancing-v2": "^3.0.0",
     "@aws-sdk/client-network-firewall": "^3.0.0",
+    "@aws-sdk/client-rds": "^3.0.0",
+    "@aws-sdk/client-docdb": "^3.0.0",
     "dockerode": "^5.0.1",
     "express": "^5.0.0",
     "tar-stream": "2.2.0",
@@ -22,7 +26,7 @@
   },
   "build": {
     "appId": "dev.cloudlab.desktop",
-    "productName": "CloudLab",
+    "productName": "PocketCloud",
     "asar": false,
     "directories": {
       "output": "release",
@@ -37,25 +41,60 @@
       "node_modules/**",
       "package.json"
     ],
-    "extraResources": [
-      {
-        "from": "resources/",
-        "to": ".",
-        "filter": [
-          "engine-image.tar.gz"
-        ]
-      }
-    ],
     "mac": {
       "category": "public.app-category.developer-tools",
       "target": [
         "dmg"
       ],
       "icon": "build/icon.icns",
-      "identity": null
+      "identity": null,
+      "extraResources": [
+        {
+          "from": "resources/engine-image-arm64.tar.gz",
+          "to": "engine-image.tar.gz"
+        }
+      ],
+      "artifactName": "PocketCloud-${version}-${arch}.${ext}"
     },
     "dmg": {
-      "title": "CloudLab"
+      "title": "PocketCloud"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false,
+      "extraResources": [
+        {
+          "from": "resources/engine-image-amd64.tar.gz",
+          "to": "engine-image.tar.gz"
+        }
+      ],
+      "files": [
+        "main.mjs",
+        "license.mjs",
+        "preload.cjs",
+        "start/**",
+        "app/**",
+        "node_modules/**",
+        "package.json",
+        "!node_modules/cpu-features/build/**",
+        "!node_modules/ssh2/lib/protocol/crypto/build/**"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "PocketCloud-${version}-Setup.${ext}",
+      "shortcutName": "PocketCloud",
+      "uninstallDisplayName": "PocketCloud"
     }
   },
   "devDependencies": {

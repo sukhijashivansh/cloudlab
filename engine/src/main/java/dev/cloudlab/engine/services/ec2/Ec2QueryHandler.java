@@ -37,7 +37,7 @@ public class Ec2QueryHandler {
     private static final List<String> UNSUPPORTED_ROUTE_TARGETS = List.of(
             "CarrierGatewayId", "CoreNetworkArn", "EgressOnlyInternetGatewayId",
             "LocalGatewayId", "OdbNetworkArn",
-            "TransitGatewayId", "VpcEndpointId");
+            "TransitGatewayId");
 
     /** The gateway id a route table's built-in route carries (see Ec2Service#createRouteTable). */
     private static final String LOCAL_GATEWAY_ID = "local";
@@ -4205,6 +4205,23 @@ public class Ec2QueryHandler {
         return booleanResponse("DisassociateRouteTable");
     }
 
+    /**
+     * A route to a Network Firewall (or Gateway Load Balancer) endpoint is created with
+     * VpcEndpointId, but AWS reports its target as the gateway id, so it is stored as one.
+     */
+    private static String gatewayOrEndpoint(MultivaluedMap<String, String> p) {
+        String gateway = p.getFirst("GatewayId");
+        String endpoint = p.getFirst("VpcEndpointId");
+        if (endpoint == null) {
+            return gateway;
+        }
+        if (gateway != null) {
+            throw new AwsException("InvalidParameterCombination",
+                    "A route takes exactly one target: GatewayId or VpcEndpointId.", 400);
+        }
+        return endpoint;
+    }
+
     private Response handleCreateRoute(MultivaluedMap<String, String> p, String region) {
         String rtId = p.getFirst("RouteTableId");
         String dest = p.getFirst("DestinationCidrBlock");
@@ -4213,7 +4230,7 @@ public class Ec2QueryHandler {
         // prefix list itself is not modelled, but the id is stored and reported so the route
         // stays addressable by DeleteRoute and ReplaceRoute.
         String destPrefixList = p.getFirst("DestinationPrefixListId");
-        String gwId = p.getFirst("GatewayId");
+        String gwId = gatewayOrEndpoint(p);
         String natGwId = p.getFirst("NatGatewayId");
         // The gateway id is stored as sent, not checked against the egress-only gateways that
         // exist, so an IPv6 egress route is not silently rewritten into a targetless one.
@@ -4240,7 +4257,7 @@ public class Ec2QueryHandler {
         String dest = p.getFirst("DestinationCidrBlock");
         String destIpv6 = p.getFirst("DestinationIpv6CidrBlock");
         String destPrefixList = p.getFirst("DestinationPrefixListId");
-        String gwId = p.getFirst("GatewayId");
+        String gwId = gatewayOrEndpoint(p);
         String natGwId = p.getFirst("NatGatewayId");
         String pcxId = p.getFirst("VpcPeeringConnectionId");
         String instanceId = p.getFirst("InstanceId");

@@ -160,7 +160,7 @@ export function SecurityGroups() {
             intro: 'New groups allow all outbound traffic and no inbound traffic. Add inbound rules after creating it.',
             fields: [
               { k: 'name', label: 'Security group name', required: true, placeholder: 'web-sg' },
-              { k: 'desc', label: 'Description', required: true, def: 'Managed by CloudLab' },
+              { k: 'desc', label: 'Description', required: true, def: 'Managed by PocketCloud' },
               { k: 'vpc', label: 'VPC', type: 'select', options: vpcOptions, required: true },
               { k: 'ssh', label: 'Allow SSH (22) from anywhere', type: 'checkbox' },
               { k: 'http', label: 'Allow HTTP (80) from anywhere', type: 'checkbox' },

@@ -3,6 +3,7 @@ package dev.cloudlab.engine.services.networkfirewall;
 import com.fasterxml.jackson.databind.JsonNode;
 import dev.cloudlab.engine.core.common.AwsErrorResponse;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 
@@ -10,13 +11,24 @@ import jakarta.ws.rs.core.Response;
 public class NetworkFirewallJsonHandler {
 
     private final NetworkFirewallService service;
+    private final Event<NetworkFirewallChanged> changed;
 
     @Inject
-    public NetworkFirewallJsonHandler(NetworkFirewallService service) {
+    public NetworkFirewallJsonHandler(NetworkFirewallService service, Event<NetworkFirewallChanged> changed) {
         this.service = service;
+        this.changed = changed;
     }
 
     public Response handle(String action, JsonNode request, String region, String accountId) {
+        Response response = dispatch(action, request, region, accountId);
+        // Any successful write can change what an enforced instance's firewall should let through.
+        if (response.getStatus() == 200 && !action.startsWith("Describe") && !action.startsWith("List")) {
+            changed.fire(new NetworkFirewallChanged(region));
+        }
+        return response;
+    }
+
+    private Response dispatch(String action, JsonNode request, String region, String accountId) {
         return switch (action) {
             case "CreateRuleGroup" -> ok(service.createRuleGroup(request, region, accountId));
             case "DescribeRuleGroup" -> ok(service.describeRuleGroup(

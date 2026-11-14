@@ -1,4 +1,5 @@
-// Stages what the desktop app ships: the console server and the built console UI.
+// Stages what the desktop app ships: the console server, the built console UI and the engine image
+// for each architecture the installers target (arm64 for Apple silicon, amd64 for Windows PCs).
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,12 +18,20 @@ fs.cpSync(path.join(root, 'dist'), path.join(app, 'dist'), { recursive: true });
 // and an app update replaces the engine.
 const { version } = JSON.parse(fs.readFileSync(path.join(desktop, 'package.json'), 'utf8'));
 const image = `cloudlab/engine:${version}`;
-const bundle = path.join(desktop, 'resources', 'engine-image.tar.gz');
-const stamp = path.join(desktop, 'resources', 'engine-version.txt');
-if (!fs.existsSync(bundle) || !fs.existsSync(stamp) || fs.readFileSync(stamp, 'utf8') !== version || process.env.REBUILD_ENGINE) {
+const arches = (process.env.ENGINE_ARCHES || 'arm64,amd64').split(',');
+for (const arch of arches) {
+  const bundle = path.join(desktop, 'resources', `engine-image-${arch}.tar.gz`);
+  const stamp = path.join(desktop, 'resources', `engine-version-${arch}.txt`);
+  if (fs.existsSync(bundle) && fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === version && !process.env.REBUILD_ENGINE) continue;
   fs.mkdirSync(path.dirname(bundle), { recursive: true });
-  execSync(`docker build -t ${image} -f docker/Dockerfile .`, { cwd: path.join(root, 'engine'), stdio: 'inherit' });
-  execSync(`docker save ${image} | gzip -6 > "${bundle}"`, { stdio: 'inherit', shell: '/bin/sh' });
+  const tag = `${image}-${arch}`;
+  execSync(`docker buildx build --platform linux/${arch} --load -t ${tag} -f docker/Dockerfile .`, { cwd: path.join(root, 'engine'), stdio: 'inherit' });
+  // Saved under the plain version tag, which is what the app looks for.
+  execSync(`docker tag ${tag} ${image} && docker save ${image} | gzip -6 > "${bundle}"`, { stdio: 'inherit', shell: '/bin/sh' });
   fs.writeFileSync(stamp, version);
 }
-console.log('staged app/ (server + console UI) and the engine image');
+// Leave the plain tag on this machine's own architecture, so a local install doesn't pick up the
+// other build and run it emulated.
+const native = process.arch === 'arm64' ? 'arm64' : 'amd64';
+try { execSync(`docker tag ${image}-${native} ${image}`, { stdio: 'ignore' }); } catch {}
+console.log(`staged app/ (server + console UI) and the engine image for ${arches.join(', ')}`);

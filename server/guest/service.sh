@@ -1,5 +1,5 @@
 #!/bin/sh
-# CloudLab: run SysV "service" through cloudlab-init so the daemons it starts are reaped
+# PocketCloud: run SysV "service" through cloudlab-init so the daemons it starts are reaped
 # (instances have no real init system). Falls back to the real binary if the helper is down.
 real=/usr/sbin/service
 [ -x "$real" ] || real=/sbin/service

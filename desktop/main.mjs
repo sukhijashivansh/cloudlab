@@ -1,5 +1,5 @@
-// CloudLab desktop app: finds a container runtime, asks once for permission to use it, starts
-// the CloudLab engine and the console server, then shows the console in a window.
+// PocketCloud desktop app: finds a container runtime, asks once for permission to use it, starts
+// the PocketCloud engine and the console server, then shows the console in a window.
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
 import Docker from 'dockerode';
 import fs from 'node:fs';
@@ -16,7 +16,10 @@ const ENGINE_IMAGE = `cloudlab/engine:${app.getVersion()}`;
 const ENGINE_NAME = 'cloudlab-engine';
 const home = (p) => p.replace(/^~/, os.homedir());
 
-const RUNTIMES = [
+const WINDOWS = process.platform === 'win32';
+const MAC = process.platform === 'darwin';
+// Docker Desktop and Rancher Desktop both serve the same named pipe on Windows.
+const RUNTIMES = WINDOWS ? [['Docker Desktop', '//./pipe/docker_engine']] : [
   ['Docker Desktop', '~/.docker/run/docker.sock'],
   ['OrbStack', '~/.orbstack/run/docker.sock'],
   ['Colima', '~/.colima/default/docker.sock'],
@@ -84,10 +87,13 @@ async function waitFor(check, timeoutMs, label) {
 
 async function findRuntime() {
   const candidates = [];
-  if (process.env.DOCKER_HOST?.startsWith('unix://')) candidates.push(['Docker', process.env.DOCKER_HOST.slice(7)]);
+  const host = process.env.DOCKER_HOST;
+  if (host?.startsWith('unix://')) candidates.push(['Docker', host.slice(7)]);
+  if (host?.startsWith('npipe://')) candidates.push(['Docker', host.slice(8).replace(/\\/g, '/')]);
   candidates.push(...RUNTIMES.map(([n, p]) => [n, home(p)]));
   for (const [name, socketPath] of candidates) {
-    if (!fs.existsSync(socketPath)) continue;
+    // A named pipe can't be stat'ed reliably, so on Windows the ping decides.
+    if (!WINDOWS && !fs.existsSync(socketPath)) continue;
     const d = new Docker({ socketPath });
     try {
       await d.ping();
@@ -105,8 +111,8 @@ async function ensureImage() {
     return;
   } catch {}
   const bundled = path.join(process.resourcesPath || '', 'engine-image.tar.gz');
-  if (!fs.existsSync(bundled)) throw new Error('The CloudLab engine is missing from this install. Reinstall CloudLab.');
-  send({ step: 'engine', detail: 'Installing the CloudLab engine (first launch only)…' });
+  if (!fs.existsSync(bundled)) throw new Error('The PocketCloud engine is missing from this install. Reinstall PocketCloud.');
+  send({ step: 'engine', detail: 'Installing the PocketCloud engine (first launch only)…' });
   const stream = await docker.loadImage(fs.createReadStream(bundled));
   await new Promise((resolve, reject) => docker.modem.followProgress(stream, (err) => (err ? reject(err) : resolve())));
 }
@@ -119,15 +125,21 @@ async function ensureEngine() {
     const port = existing.Ports.find((p) => p.PrivatePort === 4566 && p.PublicPort)?.PublicPort;
     if (port) return `http://localhost:${port}`;
   }
-  if (existing) await docker.getContainer(existing.Id).remove({ force: true });
+  if (existing) {
+    // Stop first so the engine saves its state; a forced remove alone would kill it mid-write.
+    const old = docker.getContainer(existing.Id);
+    await old.stop({ t: 20 }).catch(() => {});
+    await old.remove({ force: true });
+  }
   const port = await freePort(4566);
-  send({ step: 'engine', detail: 'Starting the CloudLab engine…' });
+  send({ step: 'engine', detail: 'Starting the PocketCloud engine…' });
   const c = await docker.createContainer({
     name: ENGINE_NAME,
     Image: ENGINE_IMAGE,
     Labels: { 'cloudlab.app': 'engine' },
     // Keep VPCs, instances and load balancers across engine and app restarts.
-    Env: ['CLOUDLAB_STORAGE_MODE=persistent'],
+    // Security groups and network ACLs filter traffic between instances, like on AWS.
+    Env: ['CLOUDLAB_STORAGE_MODE=persistent', 'CLOUDLAB_NETWORK_SECURITY_GROUP_ENFORCEMENT_ENABLED=true'],
     ExposedPorts: { '4566/tcp': {} },
     HostConfig: {
       PortBindings: { '4566/tcp': [{ HostIp: '127.0.0.1', HostPort: String(port) }] },
@@ -206,9 +218,9 @@ async function showLicense() {
   const masked = lic.key.length > 8 ? `${lic.key.slice(0, 4)}…${lic.key.slice(-4)}` : lic.key;
   const { response } = await dialog.showMessageBox(win, {
     type: 'info',
-    message: 'CloudLab is activated',
-    detail: `Licensed to ${lic.name || lic.email || 'you'}${lic.email ? ` (${lic.email})` : ''}\nKey ${masked}\nActivated ${new Date(lic.activatedAt).toLocaleDateString()}\n\nOne key works on up to 3 Macs. Deactivate this Mac to move the license to another one.`,
-    buttons: ['OK', 'Deactivate This Mac'],
+    message: 'PocketCloud is activated',
+    detail: `Licensed to ${lic.name || lic.email || 'you'}${lic.email ? ` (${lic.email})` : ''}\nKey ${masked}\nActivated ${new Date(lic.activatedAt).toLocaleDateString()}\n\nOne key works on up to 3 computers. Deactivate this computer to move the license to another one.`,
+    buttons: ['OK', MAC ? 'Deactivate This Mac' : 'Deactivate This PC'],
     defaultId: 0,
     cancelId: 0,
   });
@@ -219,12 +231,13 @@ async function showLicense() {
 }
 
 function buildMenu() {
+  const licenseItem = { label: 'License…', enabled: !!license?.read(), click: showLicense };
   const template = [
-    {
+    MAC ? {
       label: app.name,
       submenu: [
         { role: 'about' },
-        { label: 'License…', enabled: !!license?.read(), click: showLicense },
+        licenseItem,
         { type: 'separator' },
         { role: 'services' },
         { type: 'separator' },
@@ -234,7 +247,7 @@ function buildMenu() {
         { type: 'separator' },
         { role: 'quit' },
       ],
-    },
+    } : { label: 'File', submenu: [licenseItem, { type: 'separator' }, { role: 'quit' }] },
     { role: 'editMenu' },
     {
       label: 'Cloud',
@@ -252,6 +265,7 @@ function buildMenu() {
     { role: 'viewMenu' },
     { role: 'windowMenu' },
   ];
+  if (!MAC) template.push({ role: 'help', submenu: [{ label: 'About PocketCloud', click: () => app.showAboutPanel() }] });
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
@@ -263,7 +277,7 @@ function createWindow() {
     height: 900,
     minWidth: 1024,
     minHeight: 640,
-    title: 'CloudLab',
+    title: 'PocketCloud',
     backgroundColor: '#070809',
     webPreferences: { preload: path.join(HERE, 'preload.cjs'), contextIsolation: true, sandbox: true },
   });
@@ -285,7 +299,10 @@ ipcMain.handle('activate', async (_e, key) => {
 ipcMain.on('buy', () => shell.openExternal(CHECKOUT_URL));
 ipcMain.on('open', (_e, url) => /^https:\/\//.test(url) && shell.openExternal(url));
 
-app.setName('CloudLab');
+app.setName('PocketCloud');
+// Keep the data folder from when the app was called CloudLab, so existing installs keep their
+// license activation, settings and lab state after the rename.
+app.setPath('userData', path.join(app.getPath('appData'), 'CloudLab'));
 app.whenReady().then(() => {
   license = new License(app.getPath('userData'));
   buildMenu();

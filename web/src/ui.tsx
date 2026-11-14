@@ -9,7 +9,7 @@ export type Option = { value: string; label: string };
 export type Field = {
   k: string;
   label: string;
-  type?: 'text' | 'number' | 'select' | 'multiselect' | 'textarea' | 'checkbox' | 'info';
+  type?: 'text' | 'number' | 'password' | 'select' | 'multiselect' | 'textarea' | 'checkbox' | 'info';
   options?: Option[] | (() => Promise<Option[]>);
   required?: boolean;
   placeholder?: string;
@@ -234,7 +234,7 @@ export function FieldInput({ f, value, onChange }: { f: Field; value: any; onCha
       ) : f.type === 'textarea' ? (
         <textarea rows={6} value={value} placeholder={f.placeholder} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <input type={f.type === 'number' ? 'number' : 'text'} value={value} placeholder={f.placeholder} onChange={(e) => onChange(e.target.value)} />
+        <input type={f.type === 'number' || f.type === 'password' ? f.type : 'text'} value={value} placeholder={f.placeholder} onChange={(e) => onChange(e.target.value)} />
       )}
     </label>
   );
@@ -403,6 +403,9 @@ const STATUS_COLORS: Record<string, string> = {
   pending: 'pend', provisioning: 'pend', initial: 'pend', stopping: 'pend', 'shutting-down': 'pend', attaching: 'pend', detaching: 'pend', creating: 'pend', 'pending-acceptance': 'pend', deleting: 'pend', waiting: 'pend', PROVISIONING: 'pend', draining: 'pend',
   stopped: 'off', detached: 'off', unused: 'off', deleted: 'off', terminated: 'off', blackhole: 'bad',
   failed: 'bad', unhealthy: 'bad', rejected: 'bad', error: 'bad', DELETING: 'pend',
+  // RDS and DocumentDB
+  'backing-up': 'pend', modifying: 'pend', rebooting: 'pend', starting: 'pend', upgrading: 'pend', renaming: 'pend', 'resetting-master-credentials': 'pend', migrating: 'pend', 'storage-optimization': 'pend',
+  'inaccessible-encryption-credentials': 'bad', 'incompatible-parameters': 'bad', 'incompatible-restore': 'bad', 'storage-full': 'bad', 'in-sync': 'ok',
 };
 const STATUS_ICON: Record<string, string> = { ok: 'status-positive', bad: 'status-negative', pend: 'spinner', off: 'status-stopped' };
 const STEADY_PENDING = new Set(['initial', 'pending-acceptance', 'waiting']);

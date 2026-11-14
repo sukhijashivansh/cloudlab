@@ -1,5 +1,5 @@
 #!/bin/sh
-# CloudLab systemctl stand-in.
+# PocketCloud systemctl stand-in.
 # Lab instances are containers without systemd (PID 1 isn't an init system), so the real
 # systemctl can't talk to a service manager. This maps the everyday verbs onto the
 # instance's SysV/OpenRC service scripts so tutorials written for EC2 keep working.
@@ -43,7 +43,7 @@ status() {
   printf "%b %s.service - %s\n" "$dot" "$u" "$u"
   printf "     Loaded: loaded (/etc/init.d/%s, enabled)\n" "$u"
   printf "     Active: %s\n" "$state"
-  printf "       Note: CloudLab instance (no systemd), managed through /etc/init.d/%s\n" "$u"
+  printf "       Note: PocketCloud instance (no systemd), managed through /etc/init.d/%s\n" "$u"
   return $rc
 }
 
@@ -72,6 +72,6 @@ case "$verb" in
   list-units|list-unit-files|"")
     if command -v service >/dev/null 2>&1; then service --status-all 2>/dev/null; else ls /etc/init.d 2>/dev/null; fi; exit 0 ;;
   *)
-    echo "systemctl $verb is not available on CloudLab instances (no systemd). Supported: start, stop, restart, reload, status, enable, disable, is-active, is-enabled, daemon-reload." >&2
+    echo "systemctl $verb is not available on PocketCloud instances (no systemd). Supported: start, stop, restart, reload, status, enable, disable, is-active, is-enabled, daemon-reload." >&2
     exit 1 ;;
 esac

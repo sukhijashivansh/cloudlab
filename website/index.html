@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CloudLab · Practice AWS locally. Nothing billed.</title>
-  <meta name="description" content="CloudLab is an AWS-compatible cloud console that runs on your laptop. Practice VPC, EC2 and load balancing with real APIs, real instances and real traffic. Nothing billed.">
+  <title>PocketCloud · Learn AWS on your laptop. Never get billed.</title>
+  <meta name="description" content="The AWS lab for students. EC2, VPC, load balancers, RDS and DocumentDB running for real on your Mac or Windows PC. No AWS account, no credit card, no surprise bill. Pay once.">
   <meta name="theme-color" content="#070809">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="CloudLab">
-  <meta property="og:title" content="CloudLab: Your own cloud. Nothing billed.">
-  <meta property="og:description" content="Practice AWS networking and compute on your laptop: VPCs, EC2 instances and load balancers, with real APIs. Nothing billed.">
+  <meta property="og:site_name" content="PocketCloud">
+  <meta property="og:title" content="PocketCloud: Learn AWS by breaking it. Never pay for it.">
+  <meta property="og:description" content="EC2, VPC, load balancers, RDS and DocumentDB running for real on your Mac or Windows PC. No AWS account, no credit card, no surprise bill.">
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%2300e464'%3E%3Ccircle cx='50' cy='50' r='15'/%3E%3Ccircle cx='50' cy='15' r='10.5'/%3E%3Ccircle cx='80.3' cy='32.5' r='10.5'/%3E%3Ccircle cx='80.3' cy='67.5' r='10.5'/%3E%3Ccircle cx='50' cy='85' r='10.5'/%3E%3Ccircle cx='19.7' cy='67.5' r='10.5'/%3E%3Ccircle cx='19.7' cy='32.5' r='10.5'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Inter+Tight:wght@500..800&family=Geist+Mono:wght@400..700&display=swap" rel="stylesheet">
   <script>
     // Scheme before paint so there's no flash: green (default), blue, purple, cyan, coral, white.
     (function () {
@@ -48,12 +48,14 @@
     html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
     body {
       margin: 0; background: rgb(var(--c-base)); color: rgb(var(--c-ink)); line-height: 1.55;
-      font-family: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased;
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased;
+      font-feature-settings: 'cv11', 'ss01';
     }
     body, body * { transition: background-color .3s ease, border-color .3s ease, color .3s ease; }
     ::selection { background: rgb(var(--c-accent)); color: rgb(var(--c-base)); }
     a { color: inherit; text-decoration: none; }
-    h1, h2, h3 { margin: 0; text-wrap: balance; letter-spacing: -0.02em; }
+    h1, h2, h3, .pc-price, .logo b { font-family: 'Inter Tight', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    h1, h2, h3 { margin: 0; text-wrap: balance; letter-spacing: -0.025em; }
     p { margin: 0; text-wrap: pretty; }
     .mono { font-family: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace; }
     .accent { color: rgb(var(--c-accent)); }
@@ -107,9 +109,26 @@
     .badge .sep { width: 1px; height: .9rem; background: rgb(var(--c-line2)); }
     .beat { width: .5rem; height: .5rem; border-radius: 50%; background: rgb(var(--c-accent)); animation: beat 1.6s ease-in-out infinite; flex: none; }
     @keyframes beat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.4); } 30% { transform: scale(1); } 45% { transform: scale(1.2); } }
-    .hero h1 { font-weight: 800; line-height: 1.06; margin-bottom: 1.5rem; }
+    .hero h1 { font-weight: 700; line-height: 1.04; letter-spacing: -0.032em; margin-bottom: 1.5rem; }
     .hero h1 .l1 { display: block; font-size: clamp(1.9rem, 6vw, 4rem); }
     .hero h1 .l2 { display: block; font-size: clamp(1.9rem, 6vw, 4rem); color: rgb(var(--c-accent)); }
+    /* Disco line: a gradient that starts and ends on the accent, sliding forever. The gradient
+       repeats every 300%, so moving it by exactly that much loops with no seam. */
+    :root { --disco: rgb(var(--c-accent)), #d6246e, #6d28d9, #0369a1, #b45309, rgb(var(--c-accent)); }
+    .dark { --disco: rgb(var(--c-accent)), #ff4fd8, #8b5cff, #22d3ee, #ffc93c, rgb(var(--c-accent)); }
+    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+      .hero h1 .l2 {
+        background: linear-gradient(100deg, var(--disco)) 0 0 / 300% 100% repeat-x;
+        -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+        padding-bottom: .1em; margin-bottom: -.1em; /* room for the descenders in "pay" */
+        animation: disco 7s linear infinite, glow 3.5s ease-in-out infinite;
+      }
+    }
+    @keyframes disco { to { background-position: 300% 0; } }
+    @keyframes glow {
+      0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+      50% { filter: drop-shadow(0 0 22px rgb(var(--c-accent) / .35)); }
+    }
     .sub { font-size: clamp(1rem, 2.2vw, 1.2rem); color: rgb(var(--c-muted)); max-width: 34rem; margin: 0 auto 2.25rem; }
     .ctas { display: flex; justify-content: center; gap: .75rem; flex-wrap: wrap; }
     .req { margin-top: 1.25rem; font-size: .8125rem; color: rgb(var(--c-faint)); }
@@ -145,11 +164,24 @@
     .log .h { color: rgb(var(--c-accent)); }
     .kv { padding: .9rem 1rem; display: grid; gap: .8rem; font-size: 13px; align-content: start; }
     .kv .k { font-family: 'Geist Mono', monospace; font-size: 11px; color: rgb(var(--c-faint)); }
-    .map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; padding: 1rem; }
+    .map { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem 2.75rem; padding: 1rem; }
+    .map > div { position: relative; z-index: 1; }
     .map h5 { margin: 0 0 .6rem; font-size: 11px; font-weight: 400; color: rgb(var(--c-faint)); font-family: 'Geist Mono', monospace; padding-bottom: .4rem; border-bottom: 1px solid rgb(var(--c-line)); }
     .node { border: 1px solid rgb(var(--c-line2)); border-left: 3px solid rgb(var(--c-accent)); padding: .5rem .65rem; margin-bottom: .5rem; font-size: 12.5px; }
     .node small { display: block; color: rgb(var(--c-faint)); font-size: 11.5px; }
     .node.dim { border-left-color: rgb(var(--c-line2)); }
+    /* Resource map wires: drawn behind the nodes from measured positions. The active route glows
+       and carries moving "packets" (a dashed stroke whose offset slides along the path). */
+    .map .node { position: relative; background: rgb(var(--c-panel)); transition: border-color .3s, box-shadow .3s; cursor: default; }
+    .map .node.on { border-color: rgb(var(--c-accent) / .7); border-left-color: rgb(var(--c-accent)); box-shadow: 0 0 0 1px rgb(var(--c-accent) / .25), 0 0 18px -4px rgb(var(--c-accent) / .45); }
+    .wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
+    .wires .wire { fill: none; stroke: rgb(var(--c-line2)); stroke-width: 1.5; transition: stroke .3s, stroke-width .3s; }
+    .wires .wire.on { stroke: rgb(var(--c-accent) / .55); stroke-width: 2; }
+    .wires .flow { fill: none; stroke: rgb(var(--c-accent)); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 3 15; opacity: 0; transition: opacity .3s; animation: flow .9s linear infinite; filter: drop-shadow(0 0 3px rgb(var(--c-accent))); }
+    .wires .flow.on { opacity: 1; }
+    .wires circle { fill: rgb(var(--c-panel)); stroke: rgb(var(--c-line2)); stroke-width: 1.5; transition: stroke .3s, fill .3s; }
+    .wires circle.on { stroke: rgb(var(--c-accent)); fill: rgb(var(--c-accent)); }
+    @keyframes flow { to { stroke-dashoffset: -18; } }
 
     /* sections */
     section.s { padding: 6rem 0; border-top: 1px solid rgb(var(--c-line)); }
@@ -166,9 +198,29 @@
     .card h3 { font-size: 1.1rem; font-weight: 600; }
     .card p { color: rgb(var(--c-muted)); font-size: .95rem; }
 
+    /* who it's for */
+    .uses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: rgb(var(--c-line)); border: 1px solid rgb(var(--c-line)); }
+    .use { background: rgb(var(--c-panel)); padding: 1.75rem; display: flex; flex-direction: column; gap: .6rem; }
+    .use:hover { background: rgb(var(--c-panel2)); }
+    .use .k { font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: .08em; color: rgb(var(--c-accent)); }
+    .use h3 { font-size: 1.35rem; font-weight: 700; }
+    .use p { color: rgb(var(--c-muted)); }
+    .use .pills { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; padding-top: 1rem; }
+    .use .pills span { font-family: 'Geist Mono', monospace; font-size: 11px; color: rgb(var(--c-ink)); border: 1px solid rgb(var(--c-line2)); padding: .3rem .55rem; }
+
+    /* PocketCloud vs the free tier */
+    .vs { width: 100%; border-collapse: collapse; border: 1px solid rgb(var(--c-line)); background: rgb(var(--c-panel)); }
+    .vs th, .vs td { padding: 1rem 1.25rem; border-bottom: 1px solid rgb(var(--c-line)); text-align: left; vertical-align: top; }
+    .vs th { font-size: 12px; }
+    .vs td:first-child { color: rgb(var(--c-muted)); width: 38%; }
+    .vs td.bad { color: rgb(var(--c-muted)); }
+    .vs td.good { color: rgb(var(--c-ink)); font-weight: 600; }
+    .vs td.good::before { content: '✓  '; color: rgb(var(--c-accent)); font-family: 'Geist Mono', monospace; }
+    .vs tr:last-child td { border-bottom: 0; }
+
     /* get started */
-    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-bottom: 1.75rem; }
-    .step { border-top: 2px solid rgb(var(--c-line2)); padding-top: 1rem; }
+    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: rgb(var(--c-line2)); border: 1px solid rgb(var(--c-line2)); border-bottom: 0; }
+    .step { background: rgb(var(--c-panel)); padding: 1.1rem 1.5rem; }
     .step .num { font-family: 'Geist Mono', monospace; color: rgb(var(--c-accent)); font-size: .85rem; margin-bottom: .35rem; }
     .step h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: .2rem; }
     .step p { color: rgb(var(--c-muted)); font-size: .925rem; }
@@ -197,7 +249,7 @@
 
     /* closing call to action */
     .final { padding: 7rem 0; text-align: center; border-top: 1px solid rgb(var(--c-line)); }
-    .final h2 { font-size: clamp(1.75rem, 5vw, 3rem); font-weight: 800; line-height: 1.08; margin-bottom: 2.5rem; }
+    .final h2 { font-size: clamp(1.75rem, 5vw, 3rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.08; margin-bottom: 2.5rem; }
 
     footer { border-top: 1px solid rgb(var(--c-line)); padding: 2rem 0; }
     footer .w { display: flex; justify-content: space-between; align-items: center; gap: 1.25rem; font-size: .875rem; flex-wrap: wrap; }
@@ -214,7 +266,7 @@
     .price-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); border: 1px solid rgb(var(--c-line2)); background: rgb(var(--c-panel)); }
     .pc-left { padding: 2.25rem; border-right: 1px solid rgb(var(--c-line)); display: flex; flex-direction: column; }
     .pc-name { font-family: 'Geist Mono', monospace; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: rgb(var(--c-accent)); }
-    .pc-price { font-size: 3.5rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; margin: 1rem 0 .5rem; }
+    .pc-price { font-size: 4rem; font-weight: 700; letter-spacing: -0.035em; line-height: 1; margin: 1rem 0 .5rem; }
     .pc-price span { font-size: 1rem; font-weight: 500; color: rgb(var(--c-muted)); margin-left: .6rem; letter-spacing: 0; }
     .pc-note { color: rgb(var(--c-muted)); font-size: .925rem; margin-bottom: 1.75rem; }
     .pc-buy { width: 100%; }
@@ -237,11 +289,14 @@
       .links, .navr .txt, .navr .btn { display: none; }
       .menu-btn { display: block; }
       .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .uses { grid-template-columns: 1fr; }
+      .vs td:first-child { width: auto; }
       .faq-grid { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
       .faq-grid .left { position: static; }
       .price-card { grid-template-columns: minmax(0, 1fr); }
       .pc-left { border-right: 0; border-bottom: 1px solid rgb(var(--c-line)); }
-      .map { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .map { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+      .wires { display: none; }
     }
     @media (max-width: 640px) {
       .w { padding: 0 1.25rem; }
@@ -254,7 +309,6 @@
       .split > div + div { border-left: 0; border-top: 1px solid rgb(var(--c-line)); }
       .log { height: 10rem; }
       .cards, .steps { grid-template-columns: minmax(0, 1fr); }
-      .steps { gap: 1.25rem; }
       section.s { padding: 4.5rem 0; }
       .final { padding: 5rem 0; }
       footer .w { flex-direction: column; text-align: center; }
@@ -263,7 +317,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .reveal { opacity: 1; transform: none; transition: none; }
-      .beat, .cursor { animation: none; }
+      .beat, .cursor, .hero h1 .l2, .wires .flow { animation: none; }
       html { scroll-behavior: auto; }
     }
   </style>
@@ -273,19 +327,19 @@
 
   <nav class="top" aria-label="Main">
     <div class="w bar">
-      <button class="logo" type="button" data-theme-logo aria-label="CloudLab, click to switch colour scheme" title="Switch colour scheme">
+      <button class="logo" type="button" data-theme-logo aria-label="PocketCloud, click to switch colour scheme" title="Switch colour scheme">
         <svg viewBox="0 0 100 100" class="logo-mark" aria-hidden="true"><circle cx="50" cy="50" r="15"/><circle cx="50" cy="15" r="10.5"/><circle cx="80.3" cy="32.5" r="10.5"/><circle cx="80.3" cy="67.5" r="10.5"/><circle cx="50" cy="85" r="10.5"/><circle cx="19.7" cy="67.5" r="10.5"/><circle cx="19.7" cy="32.5" r="10.5"/></svg>
-        <b>CloudLab</b>
+        <b>PocketCloud</b>
       </button>
       <div class="links">
         <a href="#features">Features</a>
+        <a href="#students">For students</a>
         <a href="#pricing">Pricing</a>
-        <a href="#start">Get started</a>
         <a href="#faq">FAQ</a>
       </div>
       <div class="navr">
-        <a class="txt" href="#start">Download</a>
-        <a class="btn btn-p btn-sm" data-buy href="#pricing">Buy · ₹499</a>
+        <a class="txt" data-login href="#">Log in</a>
+        <a class="btn btn-p btn-sm" href="#start">Download PocketCloud</a>
         <button class="menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg>
         </button>
@@ -293,26 +347,28 @@
     </div>
     <div class="mobile-menu" id="mobile-menu" hidden>
       <a class="item" href="#features">Features</a>
+      <a class="item" href="#students">For students</a>
       <a class="item" href="#pricing">Pricing</a>
       <a class="item" href="#start">Get started</a>
       <a class="item" href="#faq">FAQ</a>
-      <div class="two"><a class="o" href="#start">Download</a><a class="f" data-buy href="#pricing">Buy · ₹499</a></div>
+      <a class="item" data-login href="#">Log in</a>
+      <a class="item" data-contact href="#">Contact us</a>
+      <div class="two"><a class="f" href="#start">Download PocketCloud</a></div>
     </div>
   </nav>
 
   <main id="main">
     <section class="hero">
       <div class="w">
-        <a class="badge" href="#features"><span class="beat"></span>Runs on your laptop<span class="sep"></span><span class="mono">AWS-compatible</span></a>
-        <h1><span class="l1">Your own cloud.</span><span class="l2">Nothing billed.</span></h1>
-        <p class="sub">Practice AWS networking and compute on your laptop: VPCs, EC2 instances and load balancers, with real APIs.</p>
+        <h1><span class="l1">Learn AWS by breaking it.</span><span class="l2">Never pay for it.</span></h1>
+        <p class="sub">EC2, VPC, load balancers, RDS and DocumentDB, running for real on your Mac or PC. No credit card on AWS, no free-tier countdown, no surprise bill at 3 a.m.</p>
         <div class="ctas">
-          <a class="btn btn-p" data-buy href="#pricing">Buy CloudLab · ₹499</a>
+          <a class="btn btn-p" data-buy href="#pricing">Get PocketCloud</a>
           <a class="btn btn-s" href="#features">See what's inside</a>
         </div>
-        <p class="req mono">One-time ₹499 · macOS · no AWS account, no cloud bill</p>
+        <p class="req mono">Pay once · yours forever · no AWS account needed</p>
 
-        <div class="frame reveal" role="region" aria-label="Preview of the CloudLab console">
+        <div class="frame reveal" role="region" aria-label="Preview of the PocketCloud console">
           <div class="chrome">
             <span class="dots"><i></i><i></i><i></i></span>
             <span class="url mono" id="url">localhost:4600/ec2/instances</span>
@@ -321,6 +377,7 @@
           <div class="tabs" role="tablist">
             <button class="tab" role="tab" aria-selected="true" data-tab="inst" data-url="localhost:4600/ec2/instances">Instances</button>
             <button class="tab" role="tab" aria-selected="false" data-tab="lb" data-url="localhost:4600/ec2/load-balancers">Load balancers</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="db" data-url="localhost:4600/rds/databases">Databases</button>
             <button class="tab" role="tab" aria-selected="false" data-tab="map" data-url="localhost:4600/vpc/vpcs">Resource map</button>
           </div>
           <div class="pane" id="pane-inst" role="tabpanel">
@@ -346,12 +403,24 @@
               </div>
             </div>
           </div>
+          <div class="pane" id="pane-db" role="tabpanel" hidden>
+            <div class="ptop"><h4>Databases <span class="faint">(3)</span></h4><span class="mini p">Create database</span></div>
+            <table>
+              <thead><tr><th>DB identifier</th><th>Status</th><th>Engine</th><th class="hide-sm">Localhost endpoint</th></tr></thead>
+              <tbody>
+                <tr><td class="n">app-db</td><td><span class="st ok">Available</span></td><td>PostgreSQL 16.3</td><td class="hide-sm mono accent">localhost:15432</td></tr>
+                <tr><td class="n">shop-db</td><td><span class="st ok">Available</span></td><td>MySQL 8.0</td><td class="hide-sm mono accent">localhost:13306</td></tr>
+                <tr><td class="n">catalog</td><td><span class="st ok">Available</span></td><td>DocumentDB 5.0</td><td class="hide-sm mono accent">localhost:27117</td></tr>
+              </tbody>
+            </table>
+          </div>
           <div class="pane" id="pane-map" role="tabpanel" hidden>
             <div class="map">
-              <div><h5>VPC</h5><div class="node">project-vpc<small>10.31.0.0/16</small></div></div>
-              <div><h5>Subnets</h5><div class="node">public-1a<small>10.31.0.0/20</small></div><div class="node">public-1b<small>10.31.16.0/20</small></div><div class="node dim">private-1a<small>10.31.128.0/20</small></div></div>
-              <div><h5>Route tables</h5><div class="node">rtb-public<small>0.0.0.0/0 → igw</small></div><div class="node dim">rtb-private<small>local only</small></div></div>
-              <div><h5>Connections</h5><div class="node">project-igw<small>Internet gateway</small></div><div class="node">vpce-s3<small>S3 endpoint</small></div></div>
+              <svg class="wires" aria-hidden="true"></svg>
+              <div><h5>VPC</h5><div class="node" data-n="vpc">project-vpc<small>10.31.0.0/16</small></div></div>
+              <div><h5>Subnets</h5><div class="node" data-n="pub1a">public-1a<small>10.31.0.0/20</small></div><div class="node" data-n="pub1b">public-1b<small>10.31.16.0/20</small></div><div class="node dim" data-n="priv1a">private-1a<small>10.31.128.0/20</small></div></div>
+              <div><h5>Route tables</h5><div class="node" data-n="rtbpub">rtb-public<small>0.0.0.0/0 → igw</small></div><div class="node dim" data-n="rtbpriv">rtb-private<small>local · S3 → vpce</small></div></div>
+              <div><h5>Connections</h5><div class="node" data-n="igw">project-igw<small>Internet gateway</small></div><div class="node" data-n="vpce">vpce-s3<small>S3 endpoint</small></div></div>
             </div>
           </div>
         </div>
@@ -361,41 +430,76 @@
     <section class="s" id="features">
       <div class="w">
         <div class="head">
-          <div><div class="eyebrow">01 / Features</div><h2 class="h2">Not a mockup. It actually runs.</h2></div>
-          <p>Every click is a real AWS-compatible API call, and what you create really boots, routes and serves.</p>
+          <div><div class="eyebrow">01 / What's inside</div><h2 class="h2">The core of AWS. Running for real.</h2></div>
         </div>
         <div class="cards reveal">
-          <div class="card"><div class="tag">VPC</div><h3>Networks in one click</h3><p>The VPC wizard builds subnets, gateways, NAT and routes. The resource map shows how it fits.</p></div>
-          <div class="card"><div class="tag">EC2</div><h3>Real instances</h3><p>Linux machines sized to their type, with a private IP, user data and a working systemctl.</p></div>
-          <div class="card"><div class="tag">ELB</div><h3>Real load balancing</h3><p>ALB and NLB with health checks and routing rules. Open the endpoint and watch it round-robin.</p></div>
-          <div class="card"><div class="tag">CONNECT</div><h3>Terminal in the browser</h3><p>Open a shell on any running instance from the console, or SSH in with your key pair.</p></div>
-          <div class="card"><div class="tag">API</div><h3>Same state everywhere</h3><p>The console, the aws CLI and Terraform all see the same resources on one local endpoint.</p></div>
-          <div class="card"><div class="tag">LIMITS</div><h3>Laptop friendly</h3><p>Instances top out at t3.small, five per launch. Tear a whole VPC down in one go.</p></div>
+          <div class="card"><div class="tag">EC2</div><h3>Real Linux servers</h3><p>Ubuntu, Debian, Amazon Linux and more. Install nginx, run your app, open a terminal right in the browser or SSH in.</p></div>
+          <div class="card"><div class="tag">VPC</div><h3>Networking you can see</h3><p>Subnets, route tables, internet and NAT gateways, peering and endpoints. One wizard builds it all, and a live map shows how it connects.</p></div>
+          <div class="card"><div class="tag">ELB</div><h3>Real load balancers</h3><p>ALB and NLB with listeners, routing rules and health checks. Open the URL and watch traffic spread across your servers.</p></div>
+          <div class="card"><div class="tag">RDS</div><h3>Real databases</h3><p>PostgreSQL, MySQL and MariaDB. Snapshot, restore, resize, and connect from your laptop with psql or any SQL client.</p></div>
+          <div class="card"><div class="tag">DOCUMENTDB</div><h3>MongoDB-compatible clusters</h3><p>Spin up a cluster and connect with mongosh or Compass. Ideal for MERN and other Mongo-based projects.</p></div>
+          <div class="card"><div class="tag">EBS</div><h3>Storage that persists</h3><p>Volumes, snapshots, Elastic IPs, key pairs and network interfaces. Detach, resize, restore.</p></div>
+          <div class="card"><div class="tag">SECURITY</div><h3>The security layer</h3><p>Security groups, network ACLs and Network Firewall really block traffic. Open a port, watch it connect. Close it, watch it fail.</p></div>
+          <div class="card"><div class="tag">CLI · TERRAFORM</div><h3>Same tools as the job</h3><p>Point the aws CLI or Terraform at PocketCloud and they see exactly what the console shows. Real infrastructure-as-code practice.</p></div>
+          <div class="card"><div class="tag">RESET</div><h3>Break it. Reset it.</h3><p>Delete a whole setup and start over in seconds. Nothing runs up a bill while you sleep.</p></div>
         </div>
+      </div>
+    </section>
+
+    <section class="s" id="students">
+      <div class="w">
+        <div class="head">
+          <div><div class="eyebrow">02 / Built for students</div><h2 class="h2">From first VPC to final project.</h2></div>
+        </div>
+        <div class="uses reveal">
+          <div class="use"><div class="k">HANDS-ON</div><h3>Learn by building</h3><p>Build a VPC, launch servers, wire up a database. Cloud finally clicks once you've built it yourself.</p><div class="pills"><span>VPC</span><span>EC2</span><span>ELB</span><span>RDS</span><span>EBS</span></div></div>
+          <div class="use"><div class="k">PROJECTS</div><h3>Ship the project</h3><p>Put your college or hackathon app on a real server, behind a load balancer, with a real Postgres or Mongo database.</p><div class="pills"><span>ALB → EC2 → RDS</span></div></div>
+          <div class="use"><div class="k">CAREER</div><h3>Land the internship</h3><p>"I built a three-tier app in a custom VPC" beats "I watched a course." Walk into interviews having actually done it.</p><div class="pills"><span>Resume-ready</span><span>Interview-ready</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="s" id="compare">
+      <div class="w">
+        <div class="head">
+          <div><div class="eyebrow">03 / Why not the free tier?</div><h2 class="h2">The free tier is free. Until it isn't.</h2></div>
+        </div>
+        <table class="vs reveal">
+          <thead><tr><th></th><th>AWS free tier</th><th>PocketCloud</th></tr></thead>
+          <tbody>
+            <tr><td>Credit card needed</td><td class="bad">Yes, to sign up</td><td class="good">No</td></tr>
+            <tr><td>Forgot to stop something</td><td class="bad">You pay for it</td><td class="good">Nothing happens</td></tr>
+            <tr><td>NAT gateways, load balancers, bigger databases</td><td class="bad">Mostly billed by the hour</td><td class="good">Included</td></tr>
+            <tr><td>When it runs out</td><td class="bad">Credits and free-tier limits run out</td><td class="good">Never. You own it</td></tr>
+            <tr><td>Works offline</td><td class="bad">No</td><td class="good">Yes, on the bus or in the hostel</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
     <section class="s" id="pricing">
       <div class="w">
         <div class="head">
-          <div><div class="eyebrow">02 / Pricing</div><h2 class="h2">One price. Yours to keep.</h2></div>
-          <p>Pay once, use it as long as you like. No subscription, no usage bill.</p>
+          <div><div class="eyebrow">04 / Pricing</div><h2 class="h2">One price. Yours forever.</h2></div>
         </div>
         <div class="price-card reveal">
           <div class="pc-left">
-            <div class="pc-name">CloudLab for Mac</div>
+            <div class="pc-name">PocketCloud for Mac &amp; Windows</div>
             <div class="pc-price">₹499<span>one-time</span></div>
             <p class="pc-note">GST included · UPI, cards and Apple Pay</p>
             <a class="btn btn-p pc-buy" data-buy href="#pricing">Buy now</a>
             <p class="pc-fine">Secure checkout by Dodo Payments. Your license key appears right after payment and is emailed to you.</p>
           </div>
           <ul class="pc-list">
+            <li><span class="mono accent">✓</span>EC2 instances with a browser terminal and SSH</li>
             <li><span class="mono accent">✓</span>VPCs, subnets, routes, NAT, peering and endpoints</li>
-            <li><span class="mono accent">✓</span>Real EC2 instances with a browser terminal</li>
             <li><span class="mono accent">✓</span>ALB and NLB with real traffic and health checks</li>
+            <li><span class="mono accent">✓</span>RDS: PostgreSQL, MySQL and MariaDB</li>
+            <li><span class="mono accent">✓</span>DocumentDB, MongoDB-compatible</li>
+            <li><span class="mono accent">✓</span>EBS volumes, snapshots, Elastic IPs and key pairs</li>
             <li><span class="mono accent">✓</span>Security groups, NACLs and Network Firewall</li>
             <li><span class="mono accent">✓</span>Works with the aws CLI and Terraform</li>
-            <li><span class="mono accent">✓</span>Lifetime license for up to 3 Macs, all 1.x updates</li>
+            <li><span class="mono accent">✓</span>Lifetime license for up to 3 computers, all 1.x updates</li>
           </ul>
         </div>
       </div>
@@ -404,22 +508,21 @@
     <section class="s" id="start">
       <div class="w">
         <div class="head">
-          <div><div class="eyebrow">03 / Get started</div><h2 class="h2">Buy, download, activate.</h2></div>
-          <p>Needs a Mac with Apple silicon and Docker Desktop or OrbStack (free for personal use).</p>
+          <div><div class="eyebrow">05 / Get started</div><h2 class="h2">Up and running in five minutes.</h2></div>
         </div>
         <div class="steps">
-          <div class="step"><div class="num">01</div><h3>Buy</h3><p>Pay ₹499 once. Your license key shows up instantly.</p></div>
-          <div class="step"><div class="num">02</div><h3>Download</h3><p>Install CloudLab like any Mac app.</p></div>
-          <div class="step"><div class="num">03</div><h3>Activate</h3><p>Open it, paste your key, and your cloud is up in seconds.</p></div>
+          <div class="step"><div class="num">01</div><h3>Buy</h3><p>Pay once. Your license key shows up instantly.</p></div>
+          <div class="step"><div class="num">02</div><h3>Download</h3><p>Install it like any app, on Mac or Windows.</p></div>
+          <div class="step"><div class="num">03</div><h3>Activate</h3><p>Open it, paste your key, and launch your first server.</p></div>
         </div>
         <div class="dl reveal">
           <div>
-            <div class="dl-t">CloudLab 1.0.1 for Mac</div>
-            <div class="dl-s mono">Apple silicon · macOS 12 or later · 372 MB</div>
+            <div class="dl-t">PocketCloud 1.1.0</div>
+            <div class="dl-s mono">Mac: Apple silicon, macOS 12+ · Windows: 10 or 11, 64-bit · needs Docker Desktop</div>
           </div>
           <div class="ctas" style="justify-content:flex-end">
-            <a class="btn btn-s" id="download" href="downloads/CloudLab-1.0.1-arm64.dmg" download>Download for Mac</a>
-            <a class="btn btn-p" data-buy href="#pricing">Buy · ₹499</a>
+            <a class="btn btn-s" id="download" href="https://github.com/Decodx09/pocketcloud-releases/releases/latest/download/PocketCloud-mac-arm64.dmg">Download for Mac</a>
+            <a class="btn btn-s" href="https://github.com/Decodx09/pocketcloud-releases/releases/latest/download/PocketCloud-windows-x64.exe">Download for Windows</a>
           </div>
         </div>
       </div>
@@ -428,28 +531,30 @@
     <section class="s" id="faq">
       <div class="w faq-grid">
         <div class="left">
-          <div class="eyebrow">04 / FAQ</div>
+          <div class="eyebrow">06 / FAQ</div>
           <h2 class="h2">Straight answers.</h2>
         </div>
         <div class="faq-list">
-          <details><summary>What do I get for ₹499?<span class="faq-plus">+</span></summary><p>A lifetime license for CloudLab 1.x, every 1.x update, on up to 3 of your Macs. You pay once. There's no subscription and no usage bill.</p></details>
-          <details><summary>What does my Mac need?<span class="faq-plus">+</span></summary><p>A Mac with Apple silicon and Docker Desktop or OrbStack installed (both free for personal use). CloudLab asks once for permission to use it, then handles everything else.</p></details>
-          <details><summary>Can I move my license to a new Mac?<span class="faq-plus">+</span></summary><p>Yes. In CloudLab, open <b>CloudLab → License…</b> and choose <b>Deactivate This Mac</b>, then activate on the new one.</p></details>
-          <details><summary>Does anything reach AWS or cost money?<span class="faq-plus">+</span></summary><p>No. There's no AWS account involved. The APIs, instances and load balancers all run on your machine.</p></details>
-          <details><summary>What can instances run?<span class="faq-plus">+</span></summary><p>Ubuntu, Debian, Amazon Linux, Alpine and more, on x86_64 or arm64. Install packages, run services with systemctl and serve real traffic.</p></details>
-          <details><summary>How big can instances be?<span class="faq-plus">+</span></summary><p>Up to t3.small (2 vCPU, 2 GiB), five per launch. It keeps the lab fast on a laptop.</p></details>
-          <details><summary>Can I use the AWS CLI or Terraform?<span class="faq-plus">+</span></summary><p>Yes. Point them at <code>http://localhost:4566</code> with any test credentials, and they see exactly what the console shows.</p></details>
-          <details><summary>Are security groups and NACLs enforced?<span class="faq-plus">+</span></summary><p>They're created and validated the same way AWS does it, but they don't block traffic between instances yet.</p></details>
+          <details><summary>Can I use it for my college project?<span class="faq-plus">+</span></summary><p>Yes. Apps, load balancers and databases all run on your computer, reachable on localhost.</p></details>
+          <details><summary>What do I get when I buy?<span class="faq-plus">+</span></summary><p>Lifetime license, all 1.x updates, up to 3 computers. Pay once.</p></details>
+          <details><summary>What does my computer need?<span class="faq-plus">+</span></summary><p>An Apple silicon Mac or a 64-bit Windows 10/11 PC, plus Docker Desktop (free).</p></details>
+          <details><summary>Lost your license key?<span class="faq-plus">+</span></summary><p><a data-login href="#">Log in</a> with your purchase email to see it.</p></details>
+          <details><summary>Can I move my license to a new computer?<span class="faq-plus">+</span></summary><p>Yes. <b>License… → Deactivate</b> in the app menu, then activate on the new one.</p></details>
+          <details><summary>Does anything reach AWS or cost money?<span class="faq-plus">+</span></summary><p>No. Everything runs on your computer. No AWS account needed.</p></details>
+          <details><summary>What can instances run?<span class="faq-plus">+</span></summary><p>Ubuntu, Debian, Amazon Linux, Alpine and more, on x86_64 or arm64.</p></details>
+          <details><summary>How big can instances be?<span class="faq-plus">+</span></summary><p>Up to t3.small (2 vCPU, 2 GiB), five per launch.</p></details>
+          <details><summary>Can I use the AWS CLI or Terraform?<span class="faq-plus">+</span></summary><p>Yes. Point them at <code>http://localhost:4566</code> with any test credentials.</p></details>
+          <details><summary>Are security groups, NACLs and firewalls enforced?<span class="faq-plus">+</span></summary><p>Yes. Traffic only gets through if your rules allow it.</p></details>
         </div>
       </div>
     </section>
 
     <section class="final">
       <div class="w">
-        <h2>Your own cloud for <span class="accent">₹499.</span></h2>
+        <h2>Your cloud career starts <span class="accent">tonight.</span></h2>
         <div class="ctas">
-          <a class="btn btn-p" data-buy href="#pricing">Buy CloudLab</a>
-          <a class="btn btn-s" href="#start">Download for Mac</a>
+          <a class="btn btn-p" data-buy href="#pricing">Buy PocketCloud</a>
+          <a class="btn btn-s" href="#start">Download PocketCloud</a>
         </div>
       </div>
     </section>
@@ -459,10 +564,10 @@
     <div class="w">
       <button class="logo" type="button" data-theme-logo title="Switch colour scheme" aria-label="Switch colour scheme">
         <svg viewBox="0 0 100 100" class="logo-mark" style="width:1.5rem;height:1.5rem" aria-hidden="true"><circle cx="50" cy="50" r="15"/><circle cx="50" cy="15" r="10.5"/><circle cx="80.3" cy="32.5" r="10.5"/><circle cx="80.3" cy="67.5" r="10.5"/><circle cx="50" cy="85" r="10.5"/><circle cx="19.7" cy="67.5" r="10.5"/><circle cx="19.7" cy="32.5" r="10.5"/></svg>
-        <b style="font-size:1rem">CloudLab</b>
+        <b style="font-size:1rem">PocketCloud</b>
       </button>
       <nav aria-label="Footer">
-        <a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#start">Get started</a><a href="#faq">FAQ</a>
+        <a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#start">Get started</a><a href="#faq">FAQ</a><a data-login href="#">Log in</a><a data-contact href="#">Contact us</a>
       </nav>
       <div class="fr">
         <span class="swatches" role="group" aria-label="Colour scheme">
@@ -473,9 +578,9 @@
           <button type="button" class="swatch" data-scheme="coral" title="Coral" aria-label="Coral scheme" style="background:#ff7262"></button>
           <button type="button" class="swatch" data-scheme="white" title="White" aria-label="White scheme" style="background:#ffffff"></button>
         </span>
-        <span>© 2026 CloudLab</span>
+        <span>© 2026 PocketCloud</span>
       </div>
-      <p class="tm">AWS, Amazon EC2 and Amazon VPC are trademarks of Amazon.com, Inc. or its affiliates. CloudLab is an independent project and is not affiliated with or endorsed by Amazon.</p>
+      <p class="tm">AWS, Amazon EC2 and Amazon VPC are trademarks of Amazon.com, Inc. or its affiliates. PocketCloud is an independent project and is not affiliated with or endorsed by Amazon.</p>
     </div>
   </footer>
 
@@ -514,8 +619,54 @@
         t.addEventListener('click', function () {
           tabs.forEach(function (x) { x.setAttribute('aria-selected', String(x === t)); document.getElementById('pane-' + x.dataset.tab).hidden = x !== t; });
           document.getElementById('url').textContent = t.dataset.url;
+          if (t.dataset.tab === 'map') wires(true);
         });
       });
+
+      // Resource map wires. Each route is a path from the VPC out to a gateway; the map cycles
+      // through them, and hovering a node lights every route that passes through it.
+      var map = document.querySelector('.map'), svg = map.querySelector('.wires'), NS = 'http://www.w3.org/2000/svg';
+      var ROUTES = [['vpc', 'pub1a', 'rtbpub', 'igw'], ['vpc', 'pub1b', 'rtbpub', 'igw'], ['vpc', 'priv1a', 'rtbpriv', 'vpce']];
+      var EDGES = [], seen = {};
+      ROUTES.forEach(function (r) { for (var i = 1; i < r.length; i++) { var k = r[i - 1] + '>' + r[i]; if (!seen[k]) { seen[k] = 1; EDGES.push([r[i - 1], r[i]]); } } });
+      var els = {}, active = [], hovered = null, turn = 0;
+      var wires = function (intro) {
+        if (map.offsetParent === null || getComputedStyle(svg).display === 'none') return;
+        var box = map.getBoundingClientRect();
+        var at = function (n) { return map.querySelector('[data-n="' + n + '"]').getBoundingClientRect(); };
+        svg.innerHTML = ''; els = {};
+        EDGES.forEach(function (e, i) {
+          var a = at(e[0]), b = at(e[1]);
+          var x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top, x2 = b.left - box.left, y2 = b.top + b.height / 2 - box.top, mx = (x1 + x2) / 2;
+          var d = 'M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2;
+          var mk = function (tag, attrs) { var el = document.createElementNS(NS, tag); for (var k in attrs) el.setAttribute(k, attrs[k]); svg.appendChild(el); return el; };
+          var wire = mk('path', { d: d, class: 'wire' }), flow = mk('path', { d: d, class: 'flow' });
+          var c1 = mk('circle', { cx: x1, cy: y1, r: 3 }), c2 = mk('circle', { cx: x2, cy: y2, r: 3 });
+          els[e[0] + '>' + e[1]] = [wire, flow, c1, c2];
+          if (intro && !reduce && wire.animate) {
+            // Draw each wire in, one column after another.
+            var len = wire.getTotalLength(), col = ['vpc', 'pub1a', 'pub1b', 'priv1a', 'rtbpub', 'rtbpriv'].indexOf(e[0]);
+            var delay = (col <= 0 ? 0 : col <= 3 ? 1 : 2) * 280;
+            wire.animate([{ strokeDasharray: len, strokeDashoffset: len }, { strokeDasharray: len, strokeDashoffset: 0 }], { duration: 520, delay: delay, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' });
+          }
+        });
+        light(hovered ? through(hovered) : active);
+      };
+      var through = function (n) { return ROUTES.filter(function (r) { return r.indexOf(n) >= 0; }); };
+      var light = function (routes) {
+        var on = {}, nodes = {};
+        routes.forEach(function (r) { r.forEach(function (n, i) { nodes[n] = 1; if (i) on[r[i - 1] + '>' + n] = 1; }); });
+        Object.keys(els).forEach(function (k) { els[k].forEach(function (el) { el.classList.toggle('on', !!on[k]); }); });
+        map.querySelectorAll('[data-n]').forEach(function (el) { el.classList.toggle('on', !!nodes[el.dataset.n]); });
+      };
+      var cycle = function () { if (!hovered) { active = [ROUTES[turn++ % ROUTES.length]]; light(active); } };
+      map.querySelectorAll('[data-n]').forEach(function (el) {
+        el.addEventListener('mouseenter', function () { hovered = el.dataset.n; light(through(hovered)); });
+        el.addEventListener('mouseleave', function () { hovered = null; light(active); });
+      });
+      cycle();
+      if (!reduce) setInterval(cycle, 2400);
+      if (window.ResizeObserver) new ResizeObserver(function () { wires(false); }).observe(map);
       setTimeout(function () { document.getElementById('worker').innerHTML = '<span class="st ok">Running</span>'; }, 2600);
 
       // Requests alternating across the two targets
@@ -529,8 +680,16 @@
       for (var i = 0; i < 6; i++) hit();
       if (!reduce) setInterval(hit, 1400);
 
+      // Dodo Payments handles checkout and accounts. Flip DODO to '' (live) when going live.
+      var DODO = 'test.';
+      var CONTACT = 'support@pocketcloud.app';
+      // "Log in" opens the Dodo customer portal: buyers enter their purchase email, get a one-time
+      // access link, and see their orders and license keys. No passwords to forget.
+      var PORTAL = 'https://' + DODO + 'customer.dodopayments.com/login/bus_0NrpmqKTwQWKmtweVvQIT';
+      document.querySelectorAll('[data-contact]').forEach(function (a) { a.href = 'mailto:' + CONTACT; });
+      document.querySelectorAll('[data-login]').forEach(function (a) { a.href = PORTAL; a.target = '_blank'; a.rel = 'noopener'; });
       // Buy buttons go to Dodo Payments checkout and come back to the thank-you page with the key.
-      var CHECKOUT = 'https://test.checkout.dodopayments.com/buy/pdt_0Nrq1qYfnyNr15Ia5Ojwz';
+      var CHECKOUT = 'https://' + DODO + 'checkout.dodopayments.com/buy/pdt_0Nrq1qYfnyNr15Ia5Ojwz';
       var buyUrl = CHECKOUT + '?quantity=1&redirect_url=' + encodeURIComponent(new URL('thanks.html', location.href).href);
       document.querySelectorAll('[data-buy]').forEach(function (a) { a.href = buyUrl; });
 

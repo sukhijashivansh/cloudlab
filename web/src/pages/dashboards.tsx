@@ -12,7 +12,7 @@ const count = (op: string, key: string, input: any = {}, filter?: (x: any) => bo
   return filter ? r.filter(filter).length : r.length;
 };
 
-function ResourcesPanel({ title, desc, items }: { title: string; desc: string; items: Stat[] }) {
+export function ResourcesPanel({ title, desc, items }: { title: string; desc: string; items: Stat[] }) {
   const [n, setN] = useState<Record<string, number | string>>({});
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
@@ -196,23 +196,16 @@ export function Home() {
         >
           <div className="recent" style={{ gridTemplateRows: `repeat(${Math.ceil(items.length / 2)}, auto)` }}>
             {items.map((c) => (
-              <div key={c.to} className="recent-item">
-                <ResIcon glyph={c.glyph} family={c.family} />
-                <div style={{ minWidth: 0 }}><Link to={c.to}>{c.label}</Link><small>{c.svc === 'EC2' && c.to !== '/ec2' ? 'EC2 · ' : c.svc === 'VPC' && c.to !== '/vpc' ? 'VPC · ' : ''}{c.desc}</small></div>
-              </div>
+              <Link key={c.to} to={c.to} className="recent-item">
+                <ResIcon glyph={c.glyph} family={c.family} size={36} />
+                <div style={{ minWidth: 0 }}><span className="recent-label">{c.label}</span><small>{c.label !== c.svc ? `${c.svc} · ` : ''}{c.desc}</small></div>
+              </Link>
             ))}
           </div>
         </Container>
         <LabHealth />
       </div>
-      <Container title="Welcome to CloudLab" desc="An AWS-compatible practice console for networking and compute, running on your machine.">
-        <div className="grid3">
-          <div><h3 style={{ fontSize: 16 }}>Real APIs</h3><p className="muted">Every action is a real AWS-compatible API call against the local engine, so the console, aws CLI and Terraform share the same state.</p></div>
-          <div><h3 style={{ fontSize: 16 }}>Real compute</h3><p className="muted">Instances are containers sized to their type, with a browser terminal and live metrics.</p></div>
-          <div><h3 style={{ fontSize: 16 }}>Real traffic</h3><p className="muted">Load balancers run HAProxy inside the VPC with real health checks and routing rules.</p></div>
-        </div>
-      </Container>
-      <p className="muted" style={{ fontSize: 12, textAlign: 'center' }}>AWS, Amazon EC2 and Amazon VPC are trademarks of Amazon.com, Inc. or its affiliates. CloudLab is an independent project and is not affiliated with or endorsed by Amazon.</p>
+      <p className="muted" style={{ fontSize: 12, textAlign: 'center' }}>AWS, Amazon EC2 and Amazon VPC are trademarks of Amazon.com, Inc. or its affiliates. PocketCloud is an independent project and is not affiliated with or endorsed by Amazon.</p>
     </div>
   );
 }

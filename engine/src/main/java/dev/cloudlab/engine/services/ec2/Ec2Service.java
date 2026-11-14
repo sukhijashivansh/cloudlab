@@ -77,6 +77,9 @@ import dev.cloudlab.engine.services.ec2.model.SpotInstanceRequest;
 import dev.cloudlab.engine.services.ec2.model.SpotPrice;
 import dev.cloudlab.engine.services.ec2.model.SpotPriceHistoryResult;
 import dev.cloudlab.engine.services.ec2.model.Subnet;
+import dev.cloudlab.engine.services.networkfirewall.FirewallInspection;
+import dev.cloudlab.engine.services.networkfirewall.NetworkFirewallChanged;
+import dev.cloudlab.engine.services.networkfirewall.NetworkFirewallService;
 import dev.cloudlab.engine.services.ec2.model.Tag;
 import dev.cloudlab.engine.services.ec2.model.TransitGateway;
 import dev.cloudlab.engine.services.ec2.model.TransitGatewayOptions;
@@ -109,6 +112,7 @@ import dev.cloudlab.engine.services.resourcegroups.ResourceGroupsService;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.ContextNotActiveException;
+import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 
@@ -357,6 +361,9 @@ public class Ec2Service implements ContainerTeardown, ResourceProvider, Resettab
     // "encryption by default is off".
     private Ec2EbsEncryptionService ebsEncryptionService;
     private jakarta.enterprise.inject.Instance<VpcRouteTableListener> routeTableListenersInstance;
+    // Field-injected so the many constructors stay as they are; unset in unit tests.
+    @Inject
+    jakarta.enterprise.inject.Instance<NetworkFirewallService> networkFirewall;
     private final List<VpcRouteTableListener> routeTableListeners = new CopyOnWriteArrayList<>();
     private jakarta.enterprise.inject.Instance<Ec2InstanceLaunchListener> instanceLaunchListenersInstance;
     private final List<Ec2InstanceLaunchListener> instanceLaunchListeners = new CopyOnWriteArrayList<>();
@@ -410,6 +417,12 @@ public class Ec2Service implements ContainerTeardown, ResourceProvider, Resettab
     }
 
     private void notifyRouteTableUpdated(String region, RouteTable routeTable) {
+        try {
+            // A route to or from a firewall endpoint changes what the firewall inspects.
+            reconcileFirewallPolicies(region);
+        } catch (RuntimeException e) {
+            LOG.warnv("Could not refresh enforcement for {0}: {1}", routeTable.getRouteTableId(), e.getMessage());
+        }
         for (VpcRouteTableListener listener : routeTableListeners) {
             try {
                 listener.onRouteTableUpdated(region, routeTable);
@@ -979,6 +992,8 @@ public class Ec2Service implements ContainerTeardown, ResourceProvider, Resettab
         if (config.services().ec2().mock()) {
             return;
         }
+        containerManager.setNaclResolver(this::networkAclPolicy);
+        containerManager.setFirewallResolver(this::networkFirewallPolicy);
 
         restoreVpcNetworks();
 
@@ -1689,6 +1704,7 @@ public class Ec2Service implements ContainerTeardown, ResourceProvider, Resettab
             acl.setEntries(next);
             networkAcls.put(key(region, networkAclId), acl);
         }
+        reconcileFirewallPolicies(region);
     }
 
     private static boolean isIcmpProtocol(String protocol) {
@@ -1705,6 +1721,109 @@ public class Ec2Service implements ContainerTeardown, ResourceProvider, Resettab
             next.removeIf(e -> e.getRuleNumber() == ruleNumber && e.isEgress() == egress);
             acl.setEntries(next);
             networkAcls.put(key(region, networkAclId), acl);
+        }
+        reconcileFirewallPolicies(region);
+    }
+
+    /**
+     * The network ACL in front of an enforced endpoint: the one associated with the subnet that
+     * holds its logical address. Runs as the endpoint's account, since firewall reconciles can be
+     * triggered by another account's request.
+     */
+    private Optional<NetworkAclNftCompiler.Policy> networkAclPolicy(SecurityGroupNftCompiler.Endpoint endpoint) {
+        return RequestScopes.callAs(endpoint.accountId(), endpoint.region(), () -> {
+            Subnet subnet = subnetHolding(endpoint);
+            if (subnet == null) {
+                return Optional.empty();
+            }
+            return networkAcls.scan(k -> k.startsWith(endpoint.region() + "::")).stream()
+                    .filter(a -> a.getAssociations().stream().anyMatch(as -> subnet.getSubnetId().equals(as.getSubnetId())))
+                    .findFirst()
+                    .map(a -> new NetworkAclNftCompiler.Policy(subnet.getCidrBlock(), List.copyOf(a.getEntries())));
+        });
+    }
+
+    /**
+     * The routes in front of an enforced endpoint and the Network Firewalls they lead to: the
+     * subnet's route table (or the VPC's main one), with each firewall endpoint resolved to the
+     * firewall's policy. Empty unless some route targets a firewall endpoint.
+     */
+    private Optional<NetworkFirewallNftCompiler.Policy> networkFirewallPolicy(SecurityGroupNftCompiler.Endpoint endpoint) {
+        if (networkFirewall == null || !networkFirewall.isResolvable()) {
+            return Optional.empty();
+        }
+        return RequestScopes.callAs(endpoint.accountId(), endpoint.region(), () -> {
+            Subnet subnet = subnetHolding(endpoint);
+            if (subnet == null) {
+                return Optional.empty();
+            }
+            String prefix = endpoint.region() + "::";
+            List<RouteTable> tables = routeTables.scan(k -> k.startsWith(prefix)).stream()
+                    .filter(t -> endpoint.vpcId().equals(t.getVpcId())).toList();
+            RouteTable table = tables.stream()
+                    .filter(t -> t.getAssociations().stream().anyMatch(a -> subnet.getSubnetId().equals(a.getSubnetId())))
+                    .findFirst()
+                    .orElseGet(() -> tables.stream()
+                            .filter(t -> t.getAssociations().stream().anyMatch(RouteTableAssociation::isMain))
+                            .findFirst().orElse(null));
+            if (table == null) {
+                return Optional.empty();
+            }
+            Map<String, FirewallInspection> firewalls = new LinkedHashMap<>();
+            List<NetworkFirewallNftCompiler.Route> routes = new ArrayList<>();
+            for (Route route : table.getRoutes()) {
+                if (route.getDestinationCidrBlock() == null) {
+                    continue;
+                }
+                String gateway = route.getGatewayId();
+                if (gateway != null && gateway.startsWith("vpce-") && !firewalls.containsKey(gateway)) {
+                    networkFirewall.get().inspectionForEndpoint(gateway).ifPresent(f -> firewalls.put(gateway, f));
+                }
+                routes.add(new NetworkFirewallNftCompiler.Route(route.getDestinationCidrBlock(),
+                        firewalls.containsKey(gateway) ? gateway : null));
+            }
+            if (firewalls.isEmpty()) {
+                return Optional.empty();
+            }
+            List<String> homeNet = vpcs.get(key(endpoint.region(), endpoint.vpcId()))
+                    .map(v -> {
+                        List<String> cidrs = new ArrayList<>();
+                        if (v.getCidrBlock() != null) {
+                            cidrs.add(v.getCidrBlock());
+                        }
+                        if (v.getCidrBlockAssociationSet() != null) {
+                            v.getCidrBlockAssociationSet().forEach(a -> {
+                                if (a.getCidrBlock() != null && !cidrs.contains(a.getCidrBlock())) {
+                                    cidrs.add(a.getCidrBlock());
+                                }
+                            });
+                        }
+                        return cidrs;
+                    })
+                    .orElse(List.of(subnet.getCidrBlock()));
+            return Optional.of(new NetworkFirewallNftCompiler.Policy(routes, firewalls, homeNet));
+        });
+    }
+
+    /** The subnet of the endpoint's VPC whose CIDR holds its logical address. */
+    private Subnet subnetHolding(SecurityGroupNftCompiler.Endpoint endpoint) {
+        return subnets.scan(k -> k.startsWith(endpoint.region() + "::")).stream()
+                .filter(s -> endpoint.vpcId().equals(s.getVpcId()) && s.getCidrBlock() != null)
+                .filter(s -> {
+                    try {
+                        return Ipv4Cidrs.contains(s.getCidrBlock(), endpoint.logicalAddress() + "/32");
+                    } catch (RuntimeException e) {
+                        return false;
+                    }
+                })
+                .findFirst().orElse(null);
+    }
+
+    void onNetworkFirewallChanged(@Observes NetworkFirewallChanged event) {
+        try {
+            reconcileFirewallPolicies(event.region());
+        } catch (RuntimeException e) {
+            LOG.warnv("Could not apply Network Firewall changes: {0}", e.getMessage());
         }
     }
 
@@ -1746,6 +1865,7 @@ public class Ec2Service implements ContainerTeardown, ResourceProvider, Resettab
                     next.add(moved);
                     target.setAssociations(next);
                     networkAcls.put(targetKey, target);
+                    reconcileFirewallPolicies(region);
                     return moved;
                 }
             }

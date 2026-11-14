@@ -1,4 +1,4 @@
-export async function aws<T = any>(service: 'ec2' | 'elbv2' | 'network-firewall', op: string, input: any = {}): Promise<T> {
+export async function aws<T = any>(service: 'ec2' | 'elbv2' | 'network-firewall' | 'rds' | 'docdb', op: string, input: any = {}): Promise<T> {
   const r = await fetch('/api/call', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -12,6 +12,8 @@ export async function aws<T = any>(service: 'ec2' | 'elbv2' | 'network-firewall'
 export const ec2 = <T = any>(op: string, input: any = {}) => aws<T>('ec2', op, input);
 export const elb = <T = any>(op: string, input: any = {}) => aws<T>('elbv2', op, input);
 export const nfw = <T = any>(op: string, input: any = {}) => aws<T>('network-firewall', op, input);
+export const rds = <T = any>(op: string, input: any = {}) => aws<T>('rds', op, input);
+export const docdb = <T = any>(op: string, input: any = {}) => aws<T>('docdb', op, input);
 
 export const getJson = async (url: string) => (await fetch(url)).json();
 

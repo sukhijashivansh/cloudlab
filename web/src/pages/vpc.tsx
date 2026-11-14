@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ec2, elb, instancesFlat, nameOf, nameTags } from '../api';
+import { ec2, elb, instancesFlat, nameOf, nameTags, nfw } from '../api';
 import { deleteAction, renameAction } from '../common';
 import { azOptions, eipOptions, subnetOptions, vpcOptions } from '../options';
 import { Container, Copy, KV, Modal, ResourcePage, RLink, SimpleTable, Status, Tabs, tagsTable, useUI, Alert, Select } from '../ui';
@@ -190,21 +190,102 @@ export function ResourceMap({ vpcId }: { vpcId: string }) {
       inst,
     }));
   }, [vpcId, version]);
-  if (!d) return <p className="muted">Loading map…</p>;
   const rtFor = (sid: string) => d.rts.find((r: any) => r.Associations?.some((a: any) => a.SubnetId === sid)) || d.rts.find((r: any) => r.Associations?.some((a: any) => a.Main));
   const isPublic = (rt: any) => rt?.Routes?.some((r: any) => r.GatewayId?.startsWith('igw-'));
+
+  // What connects to what, left to right: VPC → subnet → route table → gateway it routes to.
+  const edges = useMemo(() => {
+    if (!d) return [] as [string, string][];
+    const gws = new Set<string>([
+      ...d.igws.map((g: any) => g.InternetGatewayId), ...d.nats.map((g: any) => g.NatGatewayId),
+      ...d.eps.map((g: any) => g.VpcEndpointId), ...d.pcx.map((g: any) => g.VpcPeeringConnectionId),
+    ]);
+    const e: [string, string][] = [];
+    for (const s of d.subnets) {
+      e.push([vpcId, s.SubnetId]);
+      const rt = rtFor(s.SubnetId);
+      if (rt) e.push([s.SubnetId, rt.RouteTableId]);
+    }
+    for (const r of d.rts) {
+      const targets = new Set<string>();
+      for (const x of r.Routes || []) for (const t of [x.GatewayId, x.NatGatewayId, x.VpcPeeringConnectionId]) if (t && gws.has(t)) targets.add(t);
+      for (const ep of d.eps) if (ep.RouteTableIds?.includes(r.RouteTableId)) targets.add(ep.VpcEndpointId);
+      for (const t of targets) e.push([r.RouteTableId, t]);
+    }
+    return e;
+  }, [d, vpcId]);
+
+  // Hovering a node lights its whole path: everything upstream of it and everything downstream.
+  const [hover, setHover] = useState<string | null>(null);
+  const lit = useMemo(() => {
+    if (!hover) return null;
+    const on = new Set([hover]);
+    const walk = (n: string, back: boolean) => {
+      for (const [a, b] of edges) {
+        const [from, to] = back ? [b, a] : [a, b];
+        if (from === n && !on.has(to)) (on.add(to), walk(to, back));
+      }
+    };
+    walk(hover, true);
+    walk(hover, false);
+    return on;
+  }, [hover, edges]);
+
+  // Lines are drawn from measured node positions, so redraw whenever the map changes size.
+  const wrap = useRef<HTMLDivElement>(null);
+  const [lines, setLines] = useState<{ a: string; b: string; d: string; x1: number; y1: number; x2: number; y2: number }[]>([]);
+  useLayoutEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const draw = () => {
+      const box = el.getBoundingClientRect();
+      const at = (id: string) => el.querySelector(`[data-node="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+      setLines(edges.flatMap(([a, b]) => {
+        const r1 = at(a), r2 = at(b);
+        if (!r1 || !r2) return [];
+        const x1 = r1.right - box.left, y1 = r1.top + r1.height / 2 - box.top;
+        const x2 = r2.left - box.left, y2 = r2.top + r2.height / 2 - box.top;
+        const mx = (x1 + x2) / 2;
+        return [{ a, b, x1, y1, x2, y2, d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}` }];
+      }));
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [edges]);
+
+  if (!d) return <p className="muted">Loading map…</p>;
+  const node = (id: string, kind: string) => ({
+    'data-node': id,
+    className: `node ${kind}${lit ? (lit.has(id) ? ' lit' : ' dim') : ''}`,
+    tabIndex: 0,
+    onMouseEnter: () => setHover(id), onMouseLeave: () => setHover(null),
+    onFocus: () => setHover(id), onBlur: () => setHover(null),
+  });
   return (
-    <div className="rmap">
+    <div className="rmap" ref={wrap}>
+      <svg className="rmap-lines" aria-hidden="true">
+        {lines.map((l) => {
+          const cls = lit ? (lit.has(l.a) && lit.has(l.b) ? 'lit' : 'dim') : '';
+          return (
+            <g key={`${l.a}>${l.b}`} className={cls}>
+              <path d={l.d} />
+              <circle cx={l.x1} cy={l.y1} r={3} /><circle cx={l.x2} cy={l.y2} r={3} />
+            </g>
+          );
+        })}
+      </svg>
       <div>
         <div className="colh">VPC</div>
-        <div className="node vpc"><b>{vpcId}</b><small>Your virtual network</small></div>
+        <div {...node(vpcId, 'vpc')}><b>{vpcId}</b><small>Your virtual network</small></div>
       </div>
       <div>
         <div className="colh">Subnets ({d.subnets.length})</div>
         {d.subnets.map((s: any) => {
           const n = d.inst.filter((i: any) => i.SubnetId === s.SubnetId && i.State?.Name !== 'terminated').length;
           return (
-            <div key={s.SubnetId} className="node subnet">
+            <div key={s.SubnetId} {...node(s.SubnetId, 'subnet')}>
               <b>{nameOf(s) || s.SubnetId}</b>
               <small>{s.CidrBlock} · {s.AvailabilityZone} · {isPublic(rtFor(s.SubnetId)) ? 'public' : 'private'}{n ? ` · ${n} instance${n > 1 ? 's' : ''}` : ''}</small>
               <small>→ {rtFor(s.SubnetId)?.RouteTableId}</small>
@@ -215,7 +296,7 @@ export function ResourceMap({ vpcId }: { vpcId: string }) {
       <div>
         <div className="colh">Route tables ({d.rts.length})</div>
         {d.rts.map((r: any) => (
-          <div key={r.RouteTableId} className="node rtb">
+          <div key={r.RouteTableId} {...node(r.RouteTableId, 'rtb')}>
             <b>{nameOf(r) || r.RouteTableId}</b>{r.Associations?.some((a: any) => a.Main) && <span className="badge">main</span>}
             {(r.Routes || []).map((x: any, i: number) => (
               <small key={i}>{x.DestinationCidrBlock || x.DestinationIpv6CidrBlock || x.DestinationPrefixListId} → {x.GatewayId || x.NatGatewayId || x.VpcPeeringConnectionId || x.InstanceId || x.NetworkInterfaceId || x.EgressOnlyInternetGatewayId || x.TransitGatewayId}</small>
@@ -225,13 +306,13 @@ export function ResourceMap({ vpcId }: { vpcId: string }) {
       </div>
       <div>
         <div className="colh">Network connections</div>
-        {d.igws.map((g: any) => <div key={g.InternetGatewayId} className="node gw"><b>{nameOf(g) || g.InternetGatewayId}</b><small>Internet gateway</small></div>)}
-        {d.nats.map((g: any) => <div key={g.NatGatewayId} className="node gw"><b>{nameOf(g) || g.NatGatewayId}</b><small>NAT gateway · {g.SubnetId}</small></div>)}
-        {d.eps.map((g: any) => <div key={g.VpcEndpointId} className="node gw"><b>{g.VpcEndpointId}</b><small>{g.ServiceName}</small></div>)}
+        {d.igws.map((g: any) => <div key={g.InternetGatewayId} {...node(g.InternetGatewayId, 'gw')}><b>{nameOf(g) || g.InternetGatewayId}</b><small>Internet gateway</small></div>)}
+        {d.nats.map((g: any) => <div key={g.NatGatewayId} {...node(g.NatGatewayId, 'gw')}><b>{nameOf(g) || g.NatGatewayId}</b><small>NAT gateway · {g.SubnetId}</small></div>)}
+        {d.eps.map((g: any) => <div key={g.VpcEndpointId} {...node(g.VpcEndpointId, 'gw')}><b>{g.VpcEndpointId}</b><small>{g.ServiceName}</small></div>)}
         {d.pcx.map((g: any) => {
           const other = g.RequesterVpcInfo?.VpcId === vpcId ? g.AccepterVpcInfo : g.RequesterVpcInfo;
           return (
-            <div key={g.VpcPeeringConnectionId} className="node gw">
+            <div key={g.VpcPeeringConnectionId} {...node(g.VpcPeeringConnectionId, 'gw')}>
               <RLink to={`/vpc/peering?q=${g.VpcPeeringConnectionId}`}><b>{g.VpcPeeringConnectionId}</b></RLink>
               <small>Peering with {other?.VpcId} ({other?.CidrBlock})</small>
               <small><Status s={g.Status?.Code} /></small>
@@ -399,7 +480,13 @@ const TARGET_TYPES: [string, string, (vpc: string) => Promise<{ value: string; l
   ['Instance', 'InstanceId', async (vpc) => (await instancesFlat([{ Name: 'vpc-id', Values: [vpc] }])).filter((i: any) => i.State?.Name !== 'terminated').map((i: any) => ({ value: i.InstanceId, label: `${i.InstanceId} ${nameOf(i)}` }))],
   ['Network Interface', 'NetworkInterfaceId', async (vpc) => ((await ec2('DescribeNetworkInterfaces', { Filters: [{ Name: 'vpc-id', Values: [vpc] }] })).NetworkInterfaces || []).map((n: any) => ({ value: n.NetworkInterfaceId, label: `${n.NetworkInterfaceId} ${n.PrivateIpAddress}` }))],
   ['Egress Only Internet Gateway', 'EgressOnlyInternetGatewayId', async () => ((await ec2('DescribeEgressOnlyInternetGateways')).EgressOnlyInternetGateways || []).map((g: any) => ({ value: g.EgressOnlyInternetGatewayId, label: g.EgressOnlyInternetGatewayId }))],
-  ['Gateway Load Balancer Endpoint / VPC endpoint', 'VpcEndpointId', async (vpc) => ((await ec2('DescribeVpcEndpoints', { Filters: [{ Name: 'vpc-id', Values: [vpc] }] })).VpcEndpoints || []).map((e: any) => ({ value: e.VpcEndpointId, label: `${e.VpcEndpointId} ${e.ServiceName}` }))],
+  ['Network Firewall / VPC endpoint', 'VpcEndpointId', async (vpc) => {
+    const endpoints = ((await ec2('DescribeVpcEndpoints', { Filters: [{ Name: 'vpc-id', Values: [vpc] }] })).VpcEndpoints || []).map((e: any) => ({ value: e.VpcEndpointId, label: `${e.VpcEndpointId} ${e.ServiceName}` }));
+    // Each firewall has one endpoint per availability zone it's deployed in.
+    const firewalls = await Promise.all(((await nfw('ListFirewalls', { VpcIds: [vpc] })).Firewalls || []).map((f: any) => nfw('DescribeFirewall', { FirewallArn: f.FirewallArn })));
+    const fwEndpoints = firewalls.flatMap((f: any) => Object.entries(f.FirewallStatus?.SyncStates || {}).map(([az, st]: [string, any]) => ({ value: st.Attachment?.EndpointId, label: `${st.Attachment?.EndpointId} firewall ${f.Firewall?.FirewallName} (${az})` })));
+    return [...fwEndpoints.filter((e) => e.value), ...endpoints];
+  }],
 ];
 
 type RouteRow = { dest: string; kind: string; target: string; orig?: any };
@@ -407,8 +494,11 @@ type RouteRow = { dest: string; kind: string; target: string; orig?: any };
 function EditRoutes({ rt, close }: { rt: any; close: (changed: boolean) => void }) {
   const ui = useUI();
   const toRow = (r: any): RouteRow => {
+    const dest = r.DestinationCidrBlock || r.DestinationIpv6CidrBlock || '';
+    // AWS reports a route to a firewall endpoint as a gateway id.
+    if (r.GatewayId?.startsWith('vpce-')) return { dest, kind: 'VpcEndpointId', target: r.GatewayId, orig: r };
     const t = TARGET_TYPES.find(([, k]) => r[k]) || TARGET_TYPES[0];
-    return { dest: r.DestinationCidrBlock || r.DestinationIpv6CidrBlock || '', kind: t[1], target: r[t[1]] || '', orig: r };
+    return { dest, kind: t[1], target: r[t[1]] || '', orig: r };
   };
   const [rows, setRows] = useState<RouteRow[]>((rt.Routes || []).map(toRow));
   const [opts, setOpts] = useState<Record<string, { value: string; label: string }[]>>({});

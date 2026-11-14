@@ -16,9 +16,12 @@ import { Connect } from './pages/connect';
 import { VpcDashboard, Ec2Dashboard, Home } from './pages/dashboards';
 import { CreateVpcWizard } from './pages/vpcwizard';
 import { CreateLoadBalancer } from './pages/createlb';
+import * as R from './pages/rds';
+import * as D from './pages/docdb';
 
 type NavDef = { title: string; groups: [string, [string, string][]][] };
-export const NAV: Record<'vpc' | 'ec2', NavDef> = {
+type Svc = 'vpc' | 'ec2' | 'rds' | 'docdb';
+export const NAV: Record<Svc, NavDef> = {
   vpc: {
     title: 'VPC',
     groups: [
@@ -42,15 +45,31 @@ export const NAV: Record<'vpc' | 'ec2', NavDef> = {
       ['Load Balancing', [['Load Balancers', '/ec2/load-balancers'], ['Target Groups', '/ec2/target-groups']]],
     ],
   },
+  rds: {
+    title: 'RDS',
+    groups: [
+      ['Databases', [['Databases', '/rds/databases'], ['Snapshots', '/rds/snapshots']]],
+      ['Configuration', [['Subnet groups', '/rds/subnet-groups'], ['Parameter groups', '/rds/parameter-groups']]],
+    ],
+  },
+  docdb: {
+    title: 'DocumentDB',
+    groups: [
+      ['Clusters', [['Clusters', '/docdb/clusters'], ['Instances', '/docdb/instances']]],
+    ],
+  },
 };
+const isSvc = (s: string): s is Svc => s in NAV;
 
 const EXTRA_CRUMBS: Record<string, [string, string?][]> = {
   '/ec2/launch': [['Instances', '/ec2/instances'], ['Launch an instance']],
   '/ec2/create-lb': [['Load balancers', '/ec2/load-balancers'], ['Create load balancer']],
   '/vpc/create-vpc': [['Your VPCs', '/vpc/vpcs'], ['Create VPC']],
+  '/rds/create': [['Databases', '/rds/databases'], ['Create database']],
+  '/docdb/create': [['Clusters', '/docdb/clusters'], ['Create cluster']],
 };
 
-const QUICK_ACTIONS: [string, string][] = [['Launch instance', '/ec2/launch'], ['Create VPC', '/vpc/create-vpc'], ['Create load balancer', '/ec2/create-lb']];
+const QUICK_ACTIONS: [string, string][] = [['Launch instance', '/ec2/launch'], ['Create VPC', '/vpc/create-vpc'], ['Create load balancer', '/ec2/create-lb'], ['Create database', '/rds/create'], ['Create DocumentDB cluster', '/docdb/create']];
 
 const store = {
   get: (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -109,7 +128,7 @@ function Search() {
     for (const [l, to] of QUICK_ACTIONS) pages.push({ label: l, to, group: 'Actions' });
     return pages;
   }, []);
-  const res = q.trim() ? all.filter((p) => `${p.label} ${p.group}`.toLowerCase().includes(q.toLowerCase().trim())).slice(0, 12) : all.filter((p) => p.group !== 'VPC' && p.group !== 'EC2');
+  const res = q.trim() ? all.filter((p) => `${p.label} ${p.group}`.toLowerCase().includes(q.toLowerCase().trim())).slice(0, 12) : all.filter((p) => !Object.values(NAV).some((d) => d.title === p.group));
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const typing = /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName);
@@ -159,7 +178,7 @@ function Search() {
 
 /* ---------------- Sidebar ---------------- */
 
-function SideNav({ svc, onClose }: { svc: 'vpc' | 'ec2'; onClose: () => void }) {
+function SideNav({ svc, onClose }: { svc: Svc; onClose: () => void }) {
   const d = NAV[svc];
   const [closed, setClosed] = useState<string[]>(() => JSON.parse(store.get('cloudlab-nav-groups', '[]')));
   const toggle = (g: string) => {
@@ -189,13 +208,13 @@ function SideNav({ svc, onClose }: { svc: 'vpc' | 'ec2'; onClose: () => void }) 
           );
         })}
         <div className="nav-divider" />
-        <NavLink to={svc === 'vpc' ? '/ec2' : '/vpc'}>{svc === 'vpc' ? 'EC2 console' : 'VPC console'}</NavLink>
+        {(Object.keys(NAV) as Svc[]).filter((x) => x !== svc).map((x) => <NavLink key={x} to={`/${x}`}>{NAV[x].title} console</NavLink>)}
       </div>
     </nav>
   );
 }
 
-function Crumbs({ path, svc }: { path: string; svc?: 'vpc' | 'ec2' }) {
+function Crumbs({ path, svc }: { path: string; svc?: Svc }) {
   if (!svc) return <div className="crumbs"><span>Console Home</span></div>;
   const d = NAV[svc];
   const trail: [string, string?][] = [[d.title, `/${svc}`]];
@@ -235,7 +254,7 @@ function AllServicesMenu() {
       <button className={`icon-btn ${open ? 'on' : ''}`} title="All services" aria-label="All services" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="grid" size={18} /></button>
       {open && (
         <div className="svc-menu">
-          {(['EC2', 'VPC'] as const).map((svc) => (
+          {(['EC2', 'VPC', 'RDS', 'DocumentDB'] as const).map((svc) => (
             <div key={svc}>
               <div className="svc-menu-h">{svc}</div>
               {CATALOG.filter((c) => c.svc === svc).map((c) => (
@@ -276,7 +295,7 @@ function LabStatus() {
 function Shell() {
   const loc = useLocation();
   const seg = loc.pathname.split('/')[1];
-  const svc = seg === 'vpc' || seg === 'ec2' ? seg : undefined;
+  const svc = isSvc(seg) ? seg : undefined;
   const [navOpen, setNavOpen] = useState(() => store.get('cloudlab-nav-open', window.innerWidth > 860 ? '1' : '0') === '1');
   const setNav = (v: boolean) => { setNavOpen(v); store.set('cloudlab-nav-open', v ? '1' : '0'); };
   // Braces matter: newer Chrome returns a Promise from scrollTo, which React would treat as a cleanup.
@@ -290,7 +309,7 @@ function Shell() {
       <header className="topbar">
         <Link to="/" className="brand">
           <svg className="mark" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="15" /><circle cx="50" cy="15" r="10.5" /><circle cx="80.3" cy="32.5" r="10.5" /><circle cx="80.3" cy="67.5" r="10.5" /><circle cx="50" cy="85" r="10.5" /><circle cx="19.7" cy="67.5" r="10.5" /><circle cx="19.7" cy="32.5" r="10.5" /></svg>
-          CloudLab
+          PocketCloud
         </Link>
         <div className="tb-sep" />
         <AllServicesMenu />
@@ -347,6 +366,16 @@ function Shell() {
             <Route path="/ec2/load-balancers" element={<L.LoadBalancers />} />
             <Route path="/ec2/create-lb" element={<CreateLoadBalancer />} />
             <Route path="/ec2/target-groups" element={<L.TargetGroups />} />
+            <Route path="/rds" element={<R.RdsDashboard />} />
+            <Route path="/rds/databases" element={<R.Databases />} />
+            <Route path="/rds/create" element={<R.CreateDatabase />} />
+            <Route path="/rds/snapshots" element={<R.Snapshots />} />
+            <Route path="/rds/subnet-groups" element={<R.SubnetGroups />} />
+            <Route path="/rds/parameter-groups" element={<R.ParameterGroups />} />
+            <Route path="/docdb" element={<D.DocDbDashboard />} />
+            <Route path="/docdb/clusters" element={<D.Clusters />} />
+            <Route path="/docdb/create" element={<D.CreateCluster />} />
+            <Route path="/docdb/instances" element={<D.Instances />} />
             <Route path="*" element={<div className="page"><h1>Page not found</h1><p className="muted"><Link to="/">Back to Console Home</Link></p></div>} />
           </Routes>
         </main>

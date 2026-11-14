@@ -8,4 +8,5 @@ contextBridge.exposeInMainWorld('cloudlab', {
   activate: (key) => ipcRenderer.invoke('activate', key),
   buy: () => ipcRenderer.send('buy'),
   open: (url) => ipcRenderer.send('open', url),
+  platform: process.platform,
 });

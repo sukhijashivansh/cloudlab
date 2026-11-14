@@ -1,4 +1,4 @@
-// CloudLab licensing through Dodo Payments' public license endpoints (no API key ships in the app).
+// PocketCloud licensing through Dodo Payments' public license endpoints (no API key ships in the app).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -48,25 +48,25 @@ export class License {
     return { ok: res.ok, status: res.status, json, text };
   }
 
-  /** Activates this Mac. Returns { ok, error }. */
+  /** Activates this computer. Returns { ok, error }. */
   async activate(rawKey) {
     const key = String(rawKey || '').trim();
     if (!key) return { ok: false, error: 'Paste your license key.' };
     let r;
     try {
-      r = await this.call('activate', { license_key: key, name: `CloudLab on ${os.hostname().replace(/\.local$/, '')}` });
+      r = await this.call('activate', { license_key: key, name: `PocketCloud on ${os.hostname().replace(/\.local$/, '')}` });
     } catch {
       return { ok: false, error: "Couldn't reach the license server. Check your internet connection and try again." };
     }
     if (!r.ok) {
       const msg = r.json?.message || r.text || '';
       if (r.status === 429) return { ok: false, error: 'Too many attempts. Wait a minute, then try again.' };
-      if (/limit|maximum|exceed/i.test(msg)) return { ok: false, error: 'This key is already active on 3 Macs. Deactivate it on one of them first (CloudLab → License).' };
+      if (/limit|maximum|exceed/i.test(msg)) return { ok: false, error: 'This key is already active on 3 computers. Deactivate it on one of them first (License… in the menu).' };
       if (r.status === 404 || /not found|invalid/i.test(msg)) return { ok: false, error: "That key wasn't found. Check it against the email from Dodo Payments." };
       return { ok: false, error: msg || `Activation failed (${r.status}).` };
     }
     if (r.json?.product?.product_id && r.json.product.product_id !== PRODUCT_ID) {
-      return { ok: false, error: "That key is for a different product, not CloudLab." };
+      return { ok: false, error: "That key is for a different product, not PocketCloud." };
     }
     this.write({
       key,
@@ -100,7 +100,7 @@ export class License {
     return Date.now() - last < OFFLINE_GRACE_MS ? { ok: true, offline: true } : { ok: false, reason: 'offline' };
   }
 
-  /** Frees this Mac's activation so the key can be used elsewhere. */
+  /** Frees this computer's activation so the key can be used elsewhere. */
   async deactivate() {
     const lic = this.read();
     if (!lic) return { ok: true };

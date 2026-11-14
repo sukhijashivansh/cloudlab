@@ -65,7 +65,7 @@ export function Launch() {
     ui.form({
       title: 'Create key pair',
       submit: 'Create key pair',
-      intro: 'The private key downloads once. CloudLab does not keep a copy.',
+      intro: 'The private key downloads once. PocketCloud does not keep a copy.',
       fields: [
         { k: 'name', label: 'Key pair name', required: true, def: `lab-key-${Math.floor(Math.random() * 1000)}` },
         { k: 'type', label: 'Key pair type', type: 'select', def: 'ed25519', options: [{ value: 'ed25519', label: 'ED25519' }, { value: 'rsa', label: 'RSA' }] },

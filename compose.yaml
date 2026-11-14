@@ -1,4 +1,4 @@
-# CloudLab engine: the local AWS-compatible API server on :4566. Built from ./engine.
+# PocketCloud engine: the local AWS-compatible API server on :4566. Built from ./engine.
 # It launches instances as containers, so it needs the Docker socket.
 services:
   engine:
@@ -8,6 +8,9 @@ services:
     image: cloudlab/engine:latest
     ports:
       - "127.0.0.1:4566:4566"
+    environment:
+      # Security groups and network ACLs filter traffic between instances, like on AWS.
+      - CLOUDLAB_NETWORK_SECURITY_GROUP_ENFORCEMENT_ENABLED=true
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     restart: unless-stopped

@@ -167,6 +167,18 @@ public class Ec2ContainerManager {
         }
     }
 
+    public void setNaclResolver(SecurityGroupFirewallManager.NaclResolver resolver) {
+        if (firewallManager != null) {
+            firewallManager.setNaclResolver(resolver);
+        }
+    }
+
+    public void setFirewallResolver(SecurityGroupFirewallManager.FirewallResolver resolver) {
+        if (firewallManager != null) {
+            firewallManager.setFirewallResolver(resolver);
+        }
+    }
+
     public void updateSecurityGroups(String eniId, Set<String> groupIds,
                                      Map<String, SecurityGroup> groups,
                                      Map<String, List<String>> prefixLists) {
@@ -211,7 +223,12 @@ public class Ec2ContainerManager {
         }
         ProtectedNamespace namespace = protectedNamespace(instance);
         if (namespace == null) {
-            throw new IllegalStateException("EC2 workload has no protected network namespace");
+            // Launched before enforcement was switched on. Recreating its container to move it into
+            // a protected namespace would lose its disk, so it keeps running unfiltered; instances
+            // launched from now on are enforced.
+            LOG.infov("{0} predates security-group enforcement and runs without it until relaunched",
+                    instance.getInstanceId());
+            return;
         }
         String helperId = namespace.helperId();
         String address = namespace.transportAddress();

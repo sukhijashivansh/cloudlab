@@ -1,4 +1,4 @@
-# CloudLab
+# PocketCloud
 
 Your own cloud, on your laptop. An AWS-compatible console for practicing VPC and EC2: real instances, real load balancers, nothing billed.
 
@@ -6,7 +6,7 @@ Your own cloud, on your laptop. An AWS-compatible console for practicing VPC and
 
 - Docker Desktop
 - Node.js 20+
-- Nothing else: `docker compose up -d` builds and starts the CloudLab engine (the first build takes a few minutes)
+- Nothing else: `docker compose up -d` builds and starts the PocketCloud engine (the first build takes a few minutes)
 
 ## Get started
 
@@ -20,19 +20,19 @@ npm start
 
 Open **http://localhost:4600**. The marketing site is a single file: `website/index.html`.
 
-## Desktop app (macOS)
+## Desktop app (macOS and Windows)
 
 A double-click app: it asks once for permission to use Docker Desktop or OrbStack, starts the engine and opens the console. Quitting leaves your cloud running; **Cloud → Stop Cloud and Quit** shuts it down.
 
 ```sh
 cd desktop
 npm install
-npm run dist        # → desktop/release/CloudLab-1.0.0-arm64.dmg
+npm run dist        # → desktop/release/PocketCloud-<version>-arm64.dmg and PocketCloud-<version>-Setup.exe
 ```
 
-The first `dist` builds the engine image and bundles it (needs Docker). Builds are unsigned until a Developer ID is configured.
+The first `dist` builds the engine image for arm64 (Mac) and amd64 (Windows) and bundles one into each installer (needs Docker). `npm run dist:mac` / `dist:win` build one. Builds are unsigned until a Developer ID / code-signing certificate is configured.
 
-**Licensing.** CloudLab is sold through Dodo Payments (₹499 one-time, license key for up to 3 Macs). The app activates and validates keys with Dodo's public license endpoints, so no API key ships in it; it re-checks on launch and works offline for up to 30 days. Product, API and checkout URLs live in `desktop/license.mjs` and the website's buy script (test mode for now). Admin API keys go in `.env.local`, which is git-ignored.
+**Licensing.** PocketCloud is sold through Dodo Payments (₹499 one-time, license key for up to 3 Macs). The app activates and validates keys with Dodo's public license endpoints, so no API key ships in it; it re-checks on launch and works offline for up to 30 days. Product, API and checkout URLs live in `desktop/license.mjs` and the website's buy script (test mode for now). Admin API keys go in `.env.local`, which is git-ignored.
 
 ## Try it
 
@@ -53,10 +53,10 @@ aws ec2 describe-instances
 ## Good to know
 
 - Instances are capped at **t3.small** (2 vCPU, 2 GiB), max 5 per launch.
-- Security groups, NACLs, routing and Network Firewall rules are stored and validated but **not enforced** on traffic.
+- Security groups, network ACLs and Network Firewall rules block traffic between instances, like on AWS (Network Firewall applies where a route table sends traffic to its endpoint; Suricata rule strings are stored but not enforced).
 - Instances have no systemd, but `systemctl start|stop|restart|status|enable` work (mapped onto the service scripts, with a small reaper so restarts don't hang).
 - `npm run dev` runs with hot reload (UI on `:4601`).
 
 ---
 
-AWS, Amazon EC2 and Amazon VPC are trademarks of Amazon.com, Inc. or its affiliates. CloudLab is an independent project and is not affiliated with or endorsed by Amazon.
+AWS, Amazon EC2 and Amazon VPC are trademarks of Amazon.com, Inc. or its affiliates. PocketCloud is an independent project and is not affiliated with or endorsed by Amazon.
