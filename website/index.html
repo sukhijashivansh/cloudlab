@@ -12,7 +12,7 @@
   <meta property="og:title" content="PocketCloud · A local lab for learning AWS concepts">
   <meta property="og:description" content="Practice cloud networking, Linux instances, load balancing, and databases in a local lab on Apple silicon Macs.">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%230a0a0a'%3E%3Ccircle cx='50' cy='50' r='15'/%3E%3Ccircle cx='50' cy='15' r='10.5'/%3E%3Ccircle cx='80.3' cy='32.5' r='10.5'/%3E%3Ccircle cx='80.3' cy='67.5' r='10.5'/%3E%3Ccircle cx='50' cy='85' r='10.5'/%3E%3Ccircle cx='19.7' cy='67.5' r='10.5'/%3E%3Ccircle cx='19.7' cy='32.5' r='10.5'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%230a0a0a' fill-rule='evenodd' d='M50 0 91 25.3 50 50 9 25.3ZM9 32.7 50 56.3 91 32.7V49.7L50 74.5 9 49.7ZM70.3 49.8 76.3 46.7V53.6L70.3 56.8ZM79.7 44.6 85.6 41.3V48.1L79.7 51.4ZM9 57.1 50 80.7 91 57.1V74.8L50 100 9 74.8ZM70.3 74.2 76.3 71.1V78L70.3 81.2ZM79.7 69 85.6 65.7V72.5L79.7 75.8Z'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&amp;family=Inter+Tight:wght@500..800&amp;family=Geist+Mono:wght@400..700&amp;display=swap" rel="stylesheet">
@@ -60,7 +60,7 @@
     .bar { position: relative; height: 4rem; display: flex; align-items: center; justify-content: space-between; }
     .logo { display: flex; align-items: center; gap: .625rem; background: none; border: 0; padding: 0; cursor: pointer; color: rgb(var(--c-ink)); font-family: inherit; user-select: none; }
     .logo-mark { width: 1.75rem; height: 1.75rem; flex: none; transform-box: fill-box; transform-origin: center; }
-    .logo-mark circle { fill: rgb(var(--c-accent)); }
+    .logo-mark { fill: rgb(var(--c-accent)); }
     .logo b { font-size: 1.125rem; letter-spacing: -0.02em; line-height: 1; }
     .links { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; gap: 2rem; font-size: .875rem; }
     .links a, .navr .txt { color: rgb(var(--c-muted)); font-weight: 500; }
@@ -108,8 +108,12 @@
       0%, 100% { filter: drop-shadow(0 0 0 transparent); }
       50% { filter: drop-shadow(0 0 22px rgb(var(--c-accent) / .35)); }
     }
-    .sub { font-size: clamp(1rem, 2.2vw, 1.2rem); color: rgb(var(--c-muted)); max-width: 34rem; margin: 0 auto 2.25rem; }
-    .hero-points { display: none; }
+    .hero-points { margin: 0 auto 2.25rem; color: rgb(var(--c-muted)); font-size: clamp(1rem, 2.2vw, 1.2rem); }
+    .hero-points ul {
+      display: grid; grid-template-columns: repeat(2, auto); width: fit-content;
+      gap: .375rem 2.5rem; margin: .875rem auto 0; padding: 0; text-align: start;
+      list-style-position: inside; font-size: 1rem;
+    }
     .ctas { display: flex; justify-content: center; gap: .75rem; flex-wrap: wrap; }
     .req { margin-top: 1.25rem; font-size: .8125rem; color: rgb(var(--c-faint)); }
 
@@ -276,13 +280,8 @@
       .hero h1 { margin-bottom: .875rem; }
       .hero h1 .l1, .hero h1 .l2 { font-size: clamp(1.75rem, 7.5vw, 2.35rem); }
       .hero h1 .l2 { background-position: 50% 0; }
-      .hero .sub { display: none; }
-      .hero-points { display: block; margin: 0 auto 1.25rem; color: rgb(var(--c-muted)); font-size: .875rem; }
-      .hero-points ul {
-        display: grid; grid-template-columns: repeat(2, auto); width: fit-content;
-        gap: .25rem 1.5rem; margin: .5rem auto 0; padding: 0; text-align: start;
-        list-style-position: inside; font-size: .8125rem;
-      }
+      .hero-points { margin-bottom: 1.25rem; font-size: .875rem; }
+      .hero-points ul { gap: .25rem 1.5rem; margin-top: .5rem; font-size: .8125rem; }
       .ctas { gap: .5rem; }
       .btn { height: 2.75rem; padding-inline: .875rem; font-size: .875rem; }
       .hero .ctas .btn { flex: 1; max-width: 11rem; padding-inline: .4rem; }
@@ -376,7 +375,7 @@
   <nav class="top" aria-label="Main">
     <div class="w bar">
       <a class="logo" href="#main" aria-label="PocketCloud home">
-        <svg viewBox="0 0 100 100" class="logo-mark" aria-hidden="true"><circle cx="50" cy="50" r="15"/><circle cx="50" cy="15" r="10.5"/><circle cx="80.3" cy="32.5" r="10.5"/><circle cx="80.3" cy="67.5" r="10.5"/><circle cx="50" cy="85" r="10.5"/><circle cx="19.7" cy="67.5" r="10.5"/><circle cx="19.7" cy="32.5" r="10.5"/></svg>
+        <svg viewBox="0 0 100 100" class="logo-mark" aria-hidden="true"><path fill-rule="evenodd" d="M50 0 91 25.3 50 50 9 25.3ZM9 32.7 50 56.3 91 32.7V49.7L50 74.5 9 49.7ZM70.3 49.8 76.3 46.7V53.6L70.3 56.8ZM79.7 44.6 85.6 41.3V48.1L79.7 51.4ZM9 57.1 50 80.7 91 57.1V74.8L50 100 9 74.8ZM70.3 74.2 76.3 71.1V78L70.3 81.2ZM79.7 69 85.6 65.7V72.5L79.7 75.8Z"/></svg>
         <b>PocketCloud</b>
       </a>
       <div class="links">
@@ -409,7 +408,6 @@
     <section class="hero">
       <div class="w">
         <h1><span class="l1">Build a cloud stack</span><span class="l2">on your laptop.</span></h1>
-        <p class="sub">PocketCloud is a hands-on lab for exploring cloud networking, Linux instances, load balancers, and databases on your Apple silicon Mac.</p>
         <div class="hero-points">
           <p>A hands-on lab for your Apple silicon Mac.</p>
           <ul>
@@ -605,7 +603,7 @@
   <footer>
     <div class="w">
       <a class="logo" href="#main" aria-label="PocketCloud home">
-        <svg viewBox="0 0 100 100" class="logo-mark" style="width:1.5rem;height:1.5rem" aria-hidden="true"><circle cx="50" cy="50" r="15"/><circle cx="50" cy="15" r="10.5"/><circle cx="80.3" cy="32.5" r="10.5"/><circle cx="80.3" cy="67.5" r="10.5"/><circle cx="50" cy="85" r="10.5"/><circle cx="19.7" cy="67.5" r="10.5"/><circle cx="19.7" cy="32.5" r="10.5"/></svg>
+        <svg viewBox="0 0 100 100" class="logo-mark" style="width:1.5rem;height:1.5rem" aria-hidden="true"><path fill-rule="evenodd" d="M50 0 91 25.3 50 50 9 25.3ZM9 32.7 50 56.3 91 32.7V49.7L50 74.5 9 49.7ZM70.3 49.8 76.3 46.7V53.6L70.3 56.8ZM79.7 44.6 85.6 41.3V48.1L79.7 51.4ZM9 57.1 50 80.7 91 57.1V74.8L50 100 9 74.8ZM70.3 74.2 76.3 71.1V78L70.3 81.2ZM79.7 69 85.6 65.7V72.5L79.7 75.8Z"/></svg>
         <b style="font-size:1rem">PocketCloud</b>
       </a>
       <nav aria-label="Footer">
