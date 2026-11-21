@@ -109,6 +109,7 @@
       50% { filter: drop-shadow(0 0 22px rgb(var(--c-accent) / .35)); }
     }
     .sub { font-size: clamp(1rem, 2.2vw, 1.2rem); color: rgb(var(--c-muted)); max-width: 34rem; margin: 0 auto 2.25rem; }
+    .hero-points { display: none; }
     .ctas { display: flex; justify-content: center; gap: .75rem; flex-wrap: wrap; }
     .req { margin-top: 1.25rem; font-size: .8125rem; color: rgb(var(--c-faint)); }
 
@@ -224,6 +225,7 @@
     footer { border-top: 1px solid rgb(var(--c-line)); padding: 2rem 0; }
     footer .w { display: flex; justify-content: space-between; align-items: center; gap: 1.25rem; font-size: .875rem; flex-wrap: wrap; }
     footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.5rem; font-weight: 500; }
+    footer nav .link-group { display: contents; }
     footer nav a { color: rgb(var(--c-muted)); }
     footer nav a:hover { color: rgb(var(--c-ink)); }
     .fr { display: flex; align-items: center; gap: 1.25rem; color: rgb(var(--c-faint)); }
@@ -237,7 +239,6 @@
     .pc-price span { font-size: 1rem; font-weight: 500; color: rgb(var(--c-muted)); margin-left: .6rem; letter-spacing: 0; }
     .pc-note { color: rgb(var(--c-muted)); font-size: .925rem; margin-bottom: 1.75rem; }
     .pc-buy { width: 100%; }
-    .pc-fine { color: rgb(var(--c-faint)); font-size: .8rem; margin-top: 1rem; }
     .pc-list { list-style: none; margin: 0; padding: 2.25rem; display: grid; gap: 1rem; align-content: center; }
     .pc-list li { display: flex; gap: .75rem; color: rgb(var(--c-ink)); }
     .dl { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap; border: 1px solid rgb(var(--c-line2)); background: rgb(var(--c-panel)); padding: 1.5rem 1.75rem; }
@@ -275,7 +276,13 @@
       .hero h1 { margin-bottom: .875rem; }
       .hero h1 .l1, .hero h1 .l2 { font-size: clamp(1.75rem, 7.5vw, 2.35rem); }
       .hero h1 .l2 { background-position: 50% 0; }
-      .sub { max-width: 31rem; margin-bottom: 1.25rem; font-size: .9375rem; line-height: 1.5; }
+      .hero .sub { display: none; }
+      .hero-points { display: block; margin: 0 auto 1.25rem; color: rgb(var(--c-muted)); font-size: .875rem; }
+      .hero-points ul {
+        display: grid; grid-template-columns: repeat(2, auto); width: fit-content;
+        gap: .25rem 1.5rem; margin: .5rem auto 0; padding: 0; text-align: start;
+        list-style-position: inside; font-size: .8125rem;
+      }
       .ctas { gap: .5rem; }
       .btn { height: 2.75rem; padding-inline: .875rem; font-size: .875rem; }
       .hero .ctas .btn { flex: 1; max-width: 11rem; padding-inline: .4rem; }
@@ -338,7 +345,6 @@
       .pc-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: .45rem; font-size: 2.375rem; margin: .625rem 0 .375rem; }
       .pc-price span { font-size: .8125rem; margin: 0; white-space: nowrap; }
       .pc-note { margin-bottom: .875rem; }
-      .pc-fine { margin-top: .625rem; font-size: .75rem; }
       .pc-list { gap: .5rem; }
       .pc-list li { gap: .5rem; }
       .faq-grid { gap: 1rem; }
@@ -348,8 +354,9 @@
       footer .w { display: grid; grid-template-columns: auto 1fr; gap: .375rem .5rem; font-size: .8125rem; }
       footer .logo { justify-self: start; }
       footer .fr { grid-column: 2; grid-row: 1; justify-self: end; font-size: .6875rem; }
-      footer nav { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
-      footer nav a { display: flex; min-height: 44px; align-items: center; }
+      footer nav { grid-column: 1 / -1; justify-content: flex-start; gap: 0 .75rem; }
+      footer nav .link-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; }
+      footer nav a { display: flex; min-width: 44px; min-height: 44px; align-items: center; }
       .tm { grid-column: 1 / -1; margin: 0; padding-top: .75rem; text-align: left; font-size: .6875rem; line-height: 1.5; }
     }
     @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
@@ -403,6 +410,15 @@
       <div class="w">
         <h1><span class="l1">Build a cloud stack</span><span class="l2">on your laptop.</span></h1>
         <p class="sub">PocketCloud is a hands-on lab for exploring cloud networking, Linux instances, load balancers, and databases on your Apple silicon Mac.</p>
+        <div class="hero-points">
+          <p>A hands-on lab for your Apple silicon Mac.</p>
+          <ul>
+            <li>Build networks</li>
+            <li>Run Linux servers</li>
+            <li>Balance traffic</li>
+            <li>Connect databases</li>
+          </ul>
+        </div>
         <div class="ctas">
           <a class="btn btn-p" data-buy href="#pricing">Get PocketCloud</a>
           <a class="btn btn-s" href="#features">See what's inside</a>
@@ -474,11 +490,11 @@
           <div><div class="eyebrow">01 / What's inside</div><h2 class="h2">Tools for your local lab</h2></div>
         </div>
         <div class="cards reveal">
-          <div class="card"><div class="tag">EC2</div><h3><span class="feature-title">Real Linux servers</span><button type="button" class="feature-trigger" aria-haspopup="dialog" aria-controls="feature-detail">Linux servers</button></h3><p>Ubuntu, Debian, Amazon Linux and more. Install nginx, run your app, open a terminal right in the browser or SSH in.</p></div>
+          <div class="card"><div class="tag">EC2</div><h3><span class="feature-title">Real Linux servers</span><button type="button" class="feature-trigger" aria-haspopup="dialog" aria-controls="feature-detail"><span>Linux<br>Server</span></button></h3><p>Ubuntu, Debian, Amazon Linux and more. Install nginx, run your app, open a terminal right in the browser or SSH in.</p></div>
           <div class="card"><div class="tag">VPC</div><h3><span class="feature-title">Networking you can see</span><button type="button" class="feature-trigger" aria-haspopup="dialog" aria-controls="feature-detail">VPC networking</button></h3><p>Configure subnets, route tables, gateways, peering, and endpoints. Inspect their connections on the resource map.</p></div>
           <div class="card"><div class="tag">ELB</div><h3><span class="feature-title">Real load balancers</span><button type="button" class="feature-trigger" aria-haspopup="dialog" aria-controls="feature-detail">Load balancers</button></h3><p>ALB and NLB with listeners, routing rules and health checks. Open the URL and watch traffic spread across your servers.</p></div>
           <div class="card"><div class="tag">RDS</div><h3><span class="feature-title">SQL databases</span><button type="button" class="feature-trigger" aria-haspopup="dialog" aria-controls="feature-detail">SQL databases</button></h3><p>Practice taking snapshots, restoring and resizing databases, and connecting with a client such as psql for PostgreSQL.</p></div>
-          <div class="card"><div class="tag">DOCUMENTDB</div><h3><span class="feature-title">MongoDB-compatible clusters</span><button type="button" class="feature-trigger" aria-haspopup="dialog" aria-controls="feature-detail">MongoDB clusters</button></h3><p>Spin up a cluster and connect with mongosh or Compass. Ideal for MERN and other Mongo-based projects.</p></div>
+          <div class="card"><div class="tag">DOCUMENTDB</div><h3><span class="feature-title">MongoDB-compatible clusters</span><button type="button" class="feature-trigger" aria-haspopup="dialog" aria-controls="feature-detail">MongoDB</button></h3><p>Spin up a cluster and connect with mongosh or Compass. Ideal for MERN and other Mongo-based projects.</p></div>
           <div class="card"><div class="tag">EBS</div><h3><span class="feature-title">Storage that persists</span><button type="button" class="feature-trigger" aria-haspopup="dialog" aria-controls="feature-detail">Persistent storage</button></h3><p>Volumes, snapshots, Elastic IPs, key pairs and network interfaces. Detach, resize, restore.</p></div>
           <div class="card"><div class="tag">SECURITY</div><h3><span class="feature-title">The security layer</span><button type="button" class="feature-trigger" aria-haspopup="dialog" aria-controls="feature-detail">Network security</button></h3><p>Security groups, network ACLs and Network Firewall really block traffic. Open a port, watch it connect. Close it, watch it fail.</p></div>
           <div class="card"><div class="tag">CLI · TERRAFORM</div><h3><span class="feature-title">Infrastructure as code</span><button type="button" class="feature-trigger" aria-haspopup="dialog" aria-controls="feature-detail">CLI &amp; Terraform</button></h3><p>Point the AWS CLI or Terraform at the local PocketCloud endpoint to practice creating resources from the command line or a configuration file.</p></div>
@@ -516,7 +532,6 @@
             <div class="pc-price">₹499<span>one-time</span></div>
             <p class="pc-note">GST included · UPI, cards and Apple Pay</p>
             <a class="btn btn-p pc-buy" data-buy href="#pricing">Buy now</a>
-            <p class="pc-fine">Checkout is handled by Dodo Payments. Check your purchase email for the license key.</p>
           </div>
           <ul class="pc-list">
             <li><span class="mono accent">✓</span>EC2 instances with a browser terminal and SSH</li>
@@ -594,7 +609,8 @@
         <b style="font-size:1rem">PocketCloud</b>
       </a>
       <nav aria-label="Footer">
-        <a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#start">Get started</a><a href="#faq">FAQ</a><a data-login href="#">Log in</a><a data-contact href="#">Contact us</a>
+        <span class="link-group"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#start">Get started</a></span>
+        <span class="link-group"><a href="#faq">FAQ</a><a data-login href="#">Log in</a><a data-contact href="#">Contact us</a></span>
       </nav>
       <div class="fr">
         <span>© 2026 PocketCloud</span>
