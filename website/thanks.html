@@ -2,27 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="color-scheme" content="light">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Thank you · PocketCloud</title>
+  <meta name="theme-color" content="#ffffff">
   <meta name="robots" content="noindex">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%2300e464'%3E%3Ccircle cx='50' cy='50' r='15'/%3E%3Ccircle cx='50' cy='15' r='10.5'/%3E%3Ccircle cx='80.3' cy='32.5' r='10.5'/%3E%3Ccircle cx='80.3' cy='67.5' r='10.5'/%3E%3Ccircle cx='50' cy='85' r='10.5'/%3E%3Ccircle cx='19.7' cy='67.5' r='10.5'/%3E%3Ccircle cx='19.7' cy='32.5' r='10.5'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%230a0a0a'%3E%3Ccircle cx='50' cy='50' r='15'/%3E%3Ccircle cx='50' cy='15' r='10.5'/%3E%3Ccircle cx='80.3' cy='32.5' r='10.5'/%3E%3Ccircle cx='80.3' cy='67.5' r='10.5'/%3E%3Ccircle cx='50' cy='85' r='10.5'/%3E%3Ccircle cx='19.7' cy='67.5' r='10.5'/%3E%3Ccircle cx='19.7' cy='32.5' r='10.5'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Inter+Tight:wght@500..800&family=Geist+Mono:wght@400..700&display=swap" rel="stylesheet">
-  <script>
-    (function () {
-      var s = 'green';
-      try { s = localStorage.getItem('cl-scheme') || 'green'; } catch (e) {}
-      document.documentElement.className = s === 'white' ? '' : 'dark ' + s;
-    })();
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&amp;family=Inter+Tight:wght@500..800&amp;family=Geist+Mono:wght@400..700&amp;display=swap" rel="stylesheet">
   <style>
     :root { --c-base: 255 255 255; --c-panel: 255 255 255; --c-panel2: 244 244 245; --c-line: 229 229 231; --c-line2: 212 212 216; --c-ink: 17 17 19; --c-muted: 82 82 91; --c-faint: 113 113 122; --c-accent: 10 10 10; --c-btn: 10 10 10; --c-btn2: 38 38 38; --c-btnink: 255 255 255; --c-bad: 219 0 0; }
-    .dark { --c-base: 7 8 9; --c-panel: 16 17 19; --c-panel2: 23 25 27; --c-line: 34 37 40; --c-line2: 50 54 58; --c-ink: 232 235 238; --c-muted: 156 161 168; --c-faint: 118 123 130; --c-accent: 0 228 100; --c-btn: 0 228 100; --c-btn2: 70 240 140; --c-btnink: 3 18 9; --c-bad: 255 114 98; }
-    .dark.blue   { --c-accent: 142 198 250; --c-btn: 142 198 250; --c-btn2: 178 216 252; --c-btnink: 5 16 30; }
-    .dark.purple { --c-accent: 162 89 255;  --c-btn: 162 89 255;  --c-btn2: 184 128 255; --c-btnink: 255 255 255; }
-    .dark.cyan   { --c-accent: 26 188 254;  --c-btn: 26 188 254;  --c-btn2: 90 205 255;  --c-btnink: 2 18 28; }
-    .dark.coral  { --c-accent: 255 114 98;  --c-btn: 255 114 98;  --c-btn2: 255 145 130; --c-btnink: 30 8 5; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 3rem 1.25rem; background: rgb(var(--c-base)); color: rgb(var(--c-ink)); font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; line-height: 1.55; }
     .mono { font-family: 'Geist Mono', ui-monospace, Menlo, monospace; }
@@ -60,28 +50,28 @@
 
     <section id="ok" hidden>
       <div class="eyebrow mono">Payment received</div>
-      <h1>Thank you. Your cloud is ready.</h1>
+      <h1>Thank you for purchasing PocketCloud.</h1>
       <p>Here's your license key. Keep it somewhere safe.</p>
       <div class="key"><code class="mono" id="key"></code><button type="button" id="copy">Copy</button></div>
       <p class="small" id="mail"></p>
       <ol>
-        <li><span class="n mono">01</span><div><b>Download PocketCloud for Mac or Windows</b><span>Needs Docker Desktop installed (or OrbStack on a Mac).</span></div></li>
+        <li><span class="n mono">01</span><div><b>Download PocketCloud for your Apple silicon Mac</b><span>Install Docker Desktop or OrbStack.</span></div></li>
         <li><span class="n mono">02</span><div><b>Open it and paste your key</b><span>One key works on up to 3 computers.</span></div></li>
       </ol>
-      <div class="row"><a class="btn btn-p" href="https://github.com/Decodx09/pocketcloud-releases/releases/latest/download/PocketCloud-mac-arm64.dmg">Download for Mac</a><a class="btn btn-s" href="https://github.com/Decodx09/pocketcloud-releases/releases/latest/download/PocketCloud-windows-x64.exe">Download for Windows</a><a class="btn btn-s" href="index.html">Back to PocketCloud</a></div>
+      <div class="row"><a class="btn btn-p" href="https://github.com/Decodx09/pocketcloud-releases/releases/latest/download/PocketCloud-mac-arm64.dmg">Download for Mac</a><a class="btn btn-s" href="index.html">Back to PocketCloud</a></div>
     </section>
 
     <section id="pending" hidden>
       <div class="eyebrow mono">Payment received</div>
       <h1>Thank you!</h1>
-      <p>Your license key is on its way to your inbox. It usually arrives within a minute.</p>
-      <div class="row"><a class="btn btn-p" href="https://github.com/Decodx09/pocketcloud-releases/releases/latest/download/PocketCloud-mac-arm64.dmg">Download for Mac</a><a class="btn btn-s" href="https://github.com/Decodx09/pocketcloud-releases/releases/latest/download/PocketCloud-windows-x64.exe">Download for Windows</a><a class="btn btn-s" href="index.html">Back to PocketCloud</a></div>
+      <p>Check your purchase email for your license key.</p>
+      <div class="row"><a class="btn btn-p" href="https://github.com/Decodx09/pocketcloud-releases/releases/latest/download/PocketCloud-mac-arm64.dmg">Download for Mac</a><a class="btn btn-s" href="index.html">Back to PocketCloud</a></div>
     </section>
 
     <section id="failed" hidden>
       <div class="eyebrow mono bad">Payment not completed</div>
       <h1>Your payment didn't go through.</h1>
-      <p>Nothing was charged. You can try again with UPI, a card or Apple Pay.</p>
+      <p>You can return to checkout to try again.</p>
       <div class="row"><a class="btn btn-p" id="retry" href="index.html#pricing">Try again</a><a class="btn btn-s" href="index.html">Back to PocketCloud</a></div>
     </section>
   </main>
@@ -93,7 +83,7 @@
       var show = function (id) { document.getElementById(id).hidden = false; };
       if (status === 'succeeded' && key) {
         document.getElementById('key').textContent = key;
-        if (email) document.getElementById('mail').textContent = 'We also emailed it to ' + email + '.';
+        if (email) document.getElementById('mail').textContent = 'Purchase email: ' + email;
         document.getElementById('copy').onclick = function () {
           var b = this;
           navigator.clipboard.writeText(key).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });
