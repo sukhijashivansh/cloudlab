@@ -71,7 +71,7 @@
       <h2>Activate PocketCloud</h2>
       <p id="act-reason">Paste the license key from your purchase email.</p>
       <input class="key" id="key" placeholder="License key" spellcheck="false" autocomplete="off">
-      <div class="row"><button class="p" id="act-btn">Activate</button><button id="buy">Buy PocketCloud · ₹499</button></div>
+      <div class="row"><button class="p" id="act-btn">Activate</button><button id="buy">Buy PocketCloud · ₹999</button><button id="continue-trial" hidden>Continue trial</button></div>
       <p class="err" id="act-err" hidden style="margin-top:12px"></p>
       <p class="fine">One-time purchase, yours forever. One key works on up to 3 computers.</p>
     </div>
@@ -119,7 +119,10 @@
         $('act-reason').textContent = {
           invalid: 'This license is no longer valid (it may have been refunded). Enter a new key.',
           offline: 'PocketCloud checks your license once a month. Connect to the internet, then reopen PocketCloud or activate again.',
+          expired: 'Your 30-day free trial has ended. Pay ₹999 once to keep using PocketCloud. Your labs are still here.',
+          trial: s.daysLeft + (s.daysLeft === 1 ? ' day' : ' days') + ' left in your free trial. Pay ₹999 once to keep PocketCloud forever.',
         }[s.reason] || 'Paste the license key from your purchase email.';
+        $('continue-trial').hidden = s.reason !== 'trial';
         show('activate');
         return $('key').focus();
       }
@@ -142,6 +145,7 @@
     $('act-btn').onclick = activate;
     $('key').addEventListener('keydown', function (e) { if (e.key === 'Enter') activate(); });
     $('buy').onclick = function () { window.cloudlab.buy(); };
+    $('continue-trial').onclick = function () { show('progress'); window.cloudlab.retry(); };
     $('allow').onclick = function () { show('progress'); window.cloudlab.consent(true); };
     $('deny').onclick = function () { window.cloudlab.consent(false); };
     $('retry1').onclick = $('retry2').onclick = function () { show('progress'); window.cloudlab.retry(); };

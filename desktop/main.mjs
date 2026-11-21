@@ -33,6 +33,7 @@ let runtime;
 let consoleUrl;
 let engineEndpoint;
 let license;
+let trialDaysLeft = null;
 
 /* ---------------- settings ---------------- */
 
@@ -169,7 +170,13 @@ async function boot() {
   try {
     send({ step: 'runtime', detail: 'Checking your license…' });
     const lic = await license.check();
-    if (!lic.ok) return send({ step: 'activate', reason: lic.reason });
+    trialDaysLeft = null;
+    if (!lic.ok) {
+      // Only a computer with no license gets the trial; a refunded or long-offline key still stops here.
+      const trial = lic.reason === 'none' ? license.trial() : null;
+      if (!trial?.ok) return send({ step: 'activate', reason: trial ? 'expired' : lic.reason });
+      trialDaysLeft = trial.daysLeft;
+    }
 
     send({ step: 'runtime', detail: 'Looking for a container runtime…' });
     const found = await findRuntime();
@@ -212,9 +219,14 @@ async function stopCloud() {
   await Promise.all(lists.flat().map((c) => docker.getContainer(c.Id).stop({ t: 5 }).catch(() => {})));
 }
 
+function showStart(state) {
+  win.webContents.once('did-finish-load', () => (state ? send(state) : boot()));
+  win.loadFile(path.join(HERE, 'start', 'index.html'));
+}
+
 async function showLicense() {
   const lic = license.read();
-  if (!lic) return;
+  if (!lic) return showStart({ step: 'activate', reason: 'trial', daysLeft: license.trial().daysLeft });
   const masked = lic.key.length > 8 ? `${lic.key.slice(0, 4)}…${lic.key.slice(-4)}` : lic.key;
   const { response } = await dialog.showMessageBox(win, {
     type: 'info',
@@ -226,12 +238,18 @@ async function showLicense() {
   });
   if (response === 1) {
     await license.deactivate();
-    win.loadFile(path.join(HERE, 'start', 'index.html'));
+    buildMenu();
+    showStart();
   }
 }
 
 function buildMenu() {
-  const licenseItem = { label: 'License…', enabled: !!license?.read(), click: showLicense };
+  const licensed = !!license?.read();
+  const licenseItem = {
+    label: licensed || trialDaysLeft === null ? 'License…' : `Buy or Activate… (${trialDaysLeft} ${trialDaysLeft === 1 ? 'day' : 'days'} left)`,
+    enabled: licensed || (trialDaysLeft !== null && !!consoleUrl),
+    click: showLicense,
+  };
   const template = [
     MAC ? {
       label: app.name,
@@ -308,6 +326,11 @@ app.whenReady().then(() => {
   buildMenu();
   createWindow();
   app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && createWindow());
+  // A window left open past the end of the trial still reaches the paywall.
+  setInterval(() => {
+    if (trialDaysLeft === null || license.read() || license.trial().ok) return;
+    if (win && !win.isDestroyed() && win.webContents.getURL().startsWith('http')) showStart();
+  }, 3600 * 1000);
 });
 // The cloud keeps running after the window closes, so reopening is instant.
 app.on('window-all-closed', () => app.quit());

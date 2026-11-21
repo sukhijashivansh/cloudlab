@@ -10,10 +10,28 @@ export const CHECKOUT_URL = process.env.CLOUDLAB_CHECKOUT_URL || `https://test.c
 
 // The app works offline; a license that was valid keeps working this long without reaching Dodo.
 const OFFLINE_GRACE_MS = 30 * 24 * 3600 * 1000;
+const DAY_MS = 24 * 3600 * 1000;
+const TRIAL_DAYS = 30;
 
 export class License {
   constructor(dir) {
     this.file = path.join(dir, 'license.json');
+    this.trialFile = path.join(dir, 'trial.json');
+  }
+
+  /** Starts the free trial on first use. Returns { ok, daysLeft }. */
+  trial(now = Date.now()) {
+    let saved = null;
+    try {
+      saved = JSON.parse(fs.readFileSync(this.trialFile, 'utf8'));
+    } catch {}
+    const startedAt = Date.parse(saved?.startedAt) || now;
+    // Time only moves forward, so setting the clock back doesn't extend the trial.
+    const seenAt = Math.max(Date.parse(saved?.seenAt) || 0, startedAt, now);
+    fs.mkdirSync(path.dirname(this.trialFile), { recursive: true });
+    fs.writeFileSync(this.trialFile, JSON.stringify({ startedAt: new Date(startedAt).toISOString(), seenAt: new Date(seenAt).toISOString() }, null, 2), { mode: 0o600 });
+    const daysLeft = Math.max(0, Math.ceil((startedAt + TRIAL_DAYS * DAY_MS - seenAt) / DAY_MS));
+    return { ok: daysLeft > 0, daysLeft };
   }
 
   read() {

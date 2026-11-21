@@ -32,7 +32,7 @@ npm run dist        # → desktop/release/PocketCloud-<version>-arm64.dmg and Po
 
 The first `dist` builds the engine image for arm64 (Mac) and amd64 (Windows) and bundles one into each installer (needs Docker). `npm run dist:mac` / `dist:win` build one. Builds are unsigned until a Developer ID / code-signing certificate is configured.
 
-**Licensing.** PocketCloud is sold through Dodo Payments (₹499 one-time, license key for up to 3 Macs). The app activates and validates keys with Dodo's public license endpoints, so no API key ships in it; it re-checks on launch and works offline for up to 30 days. Product, API and checkout URLs live in `desktop/license.mjs` and the website's buy script (test mode for now). Admin API keys go in `.env.local`, which is git-ignored.
+**Licensing.** PocketCloud is free for 30 days, then sold through Dodo Payments (₹999 one-time, license key for up to 3 Macs). The app activates and validates keys with Dodo's public license endpoints, so no API key ships in it; it re-checks on launch and works offline for up to 30 days. Product, API and checkout URLs live in `desktop/license.mjs` and the website's buy script (test mode for now). Admin API keys go in `.env.local`, which is git-ignored.
 
 ## Try it
 
